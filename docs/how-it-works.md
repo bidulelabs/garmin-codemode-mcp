@@ -30,9 +30,27 @@ The three tool definitions weigh about 3,400 characters, whatever the number of 
 | `GARMINTOKENS` | Token directory, or the token JSON itself. Default: `~/.garminconnect`. |
 | `GARMIN_CODEMODE_ALLOW_WRITES=1` | Also expose write methods (edit or delete activities, upload workouts). Off by default. |
 
-The server never logs in with a password: when the tokens are missing or expired, `execute`
-asks you to run `garmin-codemode-mcp-login` again. The token directory is the same as
-garminconnect and garmin_mcp, so an existing login works as is.
+The token directory is the same as garminconnect and garmin_mcp, so an existing login works as is.
+
+## Logging in
+
+The server only logs in through a login page, and only when the tokens are missing or expired:
+`execute` then gives the assistant the address of a new page, which opens in your browser at
+`http://127.0.0.1:<port>/login/<one-time key>`, served by the server on your own computer. Type your
+Garmin email and password there, and the MFA code if your account has one. The page sends them to
+Garmin only, and the server saves the tokens. Then tell the assistant you are logged in, and it retries.
+
+The page only answers on `127.0.0.1`, only with its random key in the address, and closes after a
+successful login or after 10 minutes. The key reaches the assistant (it is in the message that sends you
+to the page), but it is worth nothing once the page is closed.
+
+If `GARMINTOKENS` holds the tokens themselves rather than a directory, there is no login page: replace the
+tokens, or unset it. To switch to another Garmin account, delete the token directory and ask a Garmin
+question again. If you prefer a terminal, or have no browser, log in once with:
+
+```bash
+uvx --from garmin-codemode-mcp garmin-codemode-mcp-login
+```
 
 ## Limits per `execute`
 

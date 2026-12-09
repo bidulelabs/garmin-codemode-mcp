@@ -22,13 +22,9 @@ In a Claude Code session:
 
 ## Set up
 
-Log in once in a terminal. It asks for your Garmin email, password and MFA code if your account has one:
+Ask a Garmin question. The first time, and whenever the login expires, a login page opens in your browser, served by the server on `127.0.0.1`. Type your Garmin email, password and MFA code there, never in the chat: they go to Garmin only. Then tell Claude you are logged in.
 
-```bash
-uvx --from garmin-codemode-mcp garmin-codemode-mcp-login
-```
-
-Then restart Claude. When the tokens are missing or expired, the `execute` tool tells you to run this command again.
+To log in from a terminal instead: `uvx --from garmin-codemode-mcp garmin-codemode-mcp-login`.
 
 ## Read only by default
 

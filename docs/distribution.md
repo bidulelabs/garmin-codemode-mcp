@@ -9,7 +9,7 @@ Règle de lecture : tout ce qui demande un compte, un jeton, une publication ou 
 - Le dépôt `bidulelabs/garmin-codemode-mcp` est public. Les topics GitHub sont posés (mcp, mcp-server, model-context-protocol, garmin, garmin-connect, code-mode, claude) mais la description reste vide, et `garmin-codemode-mcp` n'existe pas sur PyPI (le nom est libre, vérifié le 9 décembre).
 - Le registre MCP officiel contient déjà 25 serveurs Garmin (recherche `garmin` sur `registry.modelcontextprotocol.io`). Le plus connu, `Taxuspt/garmin_mcp`, a 1 614 étoiles et publie `garmin-mcp` sur PyPI. Être listé ne suffit donc pas : ce qui nous distingue (3 outils, coût de contexte fixe, réponses calculées dans un bac à sable) doit apparaître avec des chiffres. Ces chiffres viennent de la PR 2.
 - La bibliothèque `cyberjunky/python-garminconnect` a 3 315 étoiles et une catégorie Discussions "Show and tell" où des serveurs MCP voisins ont déjà été présentés.
-- Frein principal à l'adoption : la connexion Garmin se fait une fois dans un terminal (`garmin-codemode-mcp-login`), et il faut `uv`. Le public réaliste est donc "utilisateurs de Claude à l'aise avec un terminal". Une connexion sans terminal serait le plus gros levier d'adoption, mais c'est un changement dans `src/` hors de cette branche (voir "Suite possible").
+- Frein principal à l'adoption : il faut installer `uv` avec une commande dans un terminal. La connexion Garmin, elle, se fait depuis le 9 décembre dans une page du navigateur ouverte par le serveur (PR #4, essayée sur un vrai compte).
 
 ## Ce que la branche prépare déjà
 
@@ -155,7 +155,7 @@ gh repo edit bidulelabs/garmin-codemode-mcp \
   --description "Garmin Connect MCP server in code mode: the model writes a Python script, only its answer reaches the context"
 ```
 
-- Claude Desktop : l'annuaire n'accepte plus les `.mcpb`, mais le fichier de la release s'ouvre d'un double clic. Il lance `uvx`, donc `uv` doit être installé, et la connexion Garmin se fait toujours au terminal avant.
+- Claude Desktop : l'annuaire n'accepte plus les `.mcpb`, mais le fichier de la release s'ouvre d'un double clic. Il lance `uvx`, donc `uv` doit être installé, et la connexion Garmin se fait ensuite dans une page du navigateur, à la première question.
 - Cursor, VS Code, Codex : liens et commande dans le README. À vérifier une fois poussé : GitHub doit afficher les liens `cursor://` et `vscode:` comme des liens cliquables. Sinon, passer par `https://insiders.vscode.dev/redirect?url=<lien vscode encodé>` pour VS Code et lister seulement le JSON pour Cursor.
 
 ## Ce qui a été vérifié, et ce qui ne l'a pas été
@@ -163,11 +163,6 @@ gh repo edit bidulelabs/garmin-codemode-mcp \
 Vérifié en local : `server.json` contre le schéma 2025-12-11 (description de 98 caractères, limite 100) ; `claude plugin validate ./plugin --strict` et `claude plugin validate .` ; `mcpb validate` et `mcpb pack` ; `set-version.sh 0.1.0` sans différence ; syntaxe YAML de `release.yml`.
 
 Non vérifié : l'exécution de `release.yml` (aucun tag poussé), la validation du portail de l'annuaire (elle contrôle plus que la CLI), `uvx garmin-codemode-mcp==0.1.0` (rien sur PyPI), l'affichage des liens Cursor et VS Code sur GitHub, le badge Glama, les règles actuelles de chaque subreddit (seulement des résumés tiers trouvés). Les tailles d'audience viennent de sites de suivi aux chiffres divergents : ce sont des ordres de grandeur.
-
-## Suite possible, hors de cette branche
-
-- Connexion Garmin sans terminal (par exemple un outil de connexion ou une page locale) : c'est le frein principal pour un public non développeur. Changement dans `src/`.
-- Tableau de comparaison reproductible dans le README, quand la PR 2 est fusionnée.
 
 ## Sources
 

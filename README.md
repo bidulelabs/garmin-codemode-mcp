@@ -76,14 +76,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 
 On Windows: `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
 
-**2. Log in to Garmin once.** It asks for your Garmin email, password and code if your account
-has one, and keeps the login on your computer:
-
-```bash
-uvx --from garmin-codemode-mcp garmin-codemode-mcp-login
-```
-
-**3. Add it to your assistant.**
+**2. Add it to your assistant.**
 
 <p>
   <a href="https://cursor.com/en/install-mcp?name=garmin&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyJnYXJtaW4tY29kZW1vZGUtbWNwIl19"><img alt="Add to Cursor" src="https://img.shields.io/badge/Add_to-Cursor-1C1917?style=for-the-badge&logo=cursor&logoColor=white"></a>
@@ -97,7 +90,11 @@ Claude Code, in a terminal:
 claude mcp add garmin -- uvx garmin-codemode-mcp
 ```
 
-Then ask: *"How much did I run last week?"*
+**3. Ask your first question**, for example *"How much did I run last week?"*
+
+The first time, a Garmin login page opens in your browser. Type your Garmin email, password and
+code there, never in the chat, then tell the assistant you are logged in. That's it: the login is
+kept on your computer for the next questions.
 
 <details>
 <summary><b>Other assistants and manual setup</b></summary>
@@ -128,6 +125,9 @@ Codex:
 codex mcp add garmin -- uvx garmin-codemode-mcp
 ```
 
+Prefer a terminal to the login page? Log in once with
+`uvx --from garmin-codemode-mcp garmin-codemode-mcp-login`.
+
 To run the latest commit instead of the last release, replace `garmin-codemode-mcp` by
 `--from git+https://github.com/bidulelabs/garmin-codemode-mcp garmin-codemode-mcp` in the
 commands above (not in the buttons).
@@ -136,7 +136,7 @@ commands above (not in the buttons).
 
 ## Your data stays yours
 
-- 🔑 Your Garmin login is saved in a folder on your computer (`~/.garminconnect`). It is never sent to the assistant.
+- 🔑 You type your Garmin password in a page served by your own computer, and it goes to Garmin only. The login is then kept in a folder on your computer (`~/.garminconnect`). The assistant never sees either.
 - 👀 The assistant only sees what its small program returns: the answer to your question. That answer goes to your AI provider like any message you type.
 - 🛡️ Read-only unless you turn writing on yourself. Even then, it is marked so that your assistant asks before each run.
 - ⚠️ Activity names and notes are text. If someone else wrote them (a shared course, for example), they could try to trick the assistant. Read-only keeps the harm small.
@@ -145,7 +145,7 @@ commands above (not in the buttons).
 <summary><b>Questions</b></summary>
 
 **Do I need to know how to code?** No. You ask in plain words, and the assistant writes the code.
-You only use a terminal once, to install uv and log in.
+You only use a terminal once, to install uv.
 
 **Does it cost anything?** No. It is free and open source. Your AI assistant may have its own
 price, and this server keeps each question light.
@@ -153,7 +153,7 @@ price, and this server keeps each question light.
 **Which watches?** Any Garmin device that syncs to Garmin Connect. The server reads Garmin
 Connect, not the watch.
 
-**How do I switch to another Garmin account?** Delete the `~/.garminconnect` folder, then log in again.
+**How do I switch to another Garmin account?** Delete the `~/.garminconnect` folder, then ask a Garmin question: the login page opens again.
 
 </details>
 

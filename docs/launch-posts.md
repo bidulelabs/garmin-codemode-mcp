@@ -22,7 +22,7 @@ First comment, in this order:
 1. What it is: an MCP server for Garmin Connect with three tools. The model finds methods of the garminconnect library, reads their documentation, then writes one Python script that runs in a sandbox. Only the script's answer comes back.
 2. Why: a question like "cardiac drift of my last long run" needs 1,600 heart rate points. With one tool per endpoint, the raw data goes through the model's context. Here the script reads the points and returns two numbers.
 3. What is measured: 4 questions on Sonnet 5.5, 23 to 71 % lower cost per question than the per-endpoint server, same answer on 3 of them (the fourth picks the same run but measures the drift differently: per-second points against 1 km laps). Method and numbers: https://github.com/bidulelabs/garmin-codemode-mcp/blob/main/docs/benchmarks.md
-4. What it does not do: read-only by default because the client cannot show which Garmin method a script calls. Login is a one-time terminal command and needs uv. Text written by other people in Garmin data (activity names, notes) can reach the model, so a prompt injection is possible.
+4. What it does not do: read-only by default because the client cannot show which Garmin method a script calls. It needs uv; the Garmin login happens once, in a page the server opens in your browser on 127.0.0.1. Text written by other people in Garmin data (activity names, notes) can reach the model, so a prompt injection is possible.
 5. Install: `uvx garmin-codemode-mcp`. Credits: python-garminconnect and Monty.
 6. Ask: tell me which questions about your own data it gets wrong.
 
@@ -93,6 +93,6 @@ Body:
 
 [One screenshot of a real question and answer, for example weekly running volume over twelve weeks or the cardiac drift of the last long run.]
 
-It is a free open source connector for AI assistants that support MCP (Claude, Cursor, VS Code, Codex). It reads your Garmin Connect data with your own account, and it cannot change anything by default. Your login tokens stay on your computer. Not affiliated with Garmin. It needs a one-time setup in a terminal, so it is aimed at people comfortable with that.
+It is a free open source connector for AI assistants that support MCP (Claude, Cursor, VS Code, Codex). It reads your Garmin Connect data with your own account, and it cannot change anything by default. Your login tokens stay on your computer. Not affiliated with Garmin. Setup needs one command in a terminal (installing uv); the Garmin login then happens in your browser.
 
 https://github.com/bidulelabs/garmin-codemode-mcp

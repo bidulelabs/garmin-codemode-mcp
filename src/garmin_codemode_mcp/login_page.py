@@ -281,8 +281,8 @@ class LoginRequestHandler(BaseHTTPRequestHandler):
 
     def _send_outcome(self, outcome: LoginOutcome, email: str) -> None:
         if outcome is LoginOutcome.LOGGED_IN:
-            self._send(200, render_logged_in())
             self.page.close()
+            self._send(200, render_logged_in())
         elif outcome is LoginOutcome.MFA_NEEDED:
             self._send(200, render_mfa_form(self._page_path))
         else:

@@ -16,7 +16,7 @@ characters / 4.
 | HRV and sleep, 28 nights | 6,278 | 896 | 7.0x |
 | Work laps of every run, 14 days | 21,506 | 1,988 | 10.8x |
 
-Definitions loaded up front: 42,185 tokens upstream, 815 here.
+Definitions loaded up front: 42,185 tokens upstream, 1,172 here.
 
 ## With a model
 

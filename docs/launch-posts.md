@@ -2,7 +2,7 @@
 
 Numbers come from the Benchmarks section of the README (December 2026, one account, Sonnet 5.5, 3 runs per question). Do not reuse the prototype numbers (19 to 58 percent lower cost): those were early trials. Per question, the cost is 23 to 71 % lower than Taxuspt/garmin_mcp: 43 % on weekly volume, 23 % on HRV and sleep, 47 % on work laps, 71 % on cardiac drift. Without a model, 4.0 to 10.8 times fewer tokens are read on the first three questions. A cost difference under about 15 % is noise with 3 runs.
 
-Claims that are true today and can be used as they are: three tools (`search`, `describe`, `execute`); the three tool definitions weigh about 3,400 characters whatever the number of Garmin methods (303 readable today); a script runs in a Monty sandbox with no file system, no network and no environment variables; read-only by default, writes behind `GARMIN_CODEMODE_ALLOW_WRITES=1`; at most 100 Garmin calls, 120 seconds in total (60 seconds of script computing) and 20,000 characters of output per `execute`; after a Garmin rate limit, other executes are refused for 60 seconds; MIT license; not affiliated with Garmin.
+Claims that are true today and can be used as they are: three tools (`search`, `describe`, `execute`); the three tool definitions weigh about 4,700 characters whatever the number of Garmin methods (303 readable today); a script runs in a Monty sandbox with no file system, no network and no environment variables; read-only by default, writes behind `GARMIN_CODEMODE_ALLOW_WRITES=1`; at most 100 Garmin calls, 120 seconds in total (60 seconds of script computing) and 20,000 characters of output per `execute`; after a Garmin rate limit, other executes are refused for 60 seconds; MIT license; not affiliated with Garmin.
 
 Rules to respect on every venue: say the project is free and open source, say it is not affiliated with Garmin, never ask anyone for votes, answer every comment.
 
@@ -56,7 +56,7 @@ Title: Garmin Connect MCP in code mode: 3 tools, the model writes the script, on
 
 Body:
 
-Code mode applied to Garmin Connect. Instead of 100+ tools (one per endpoint), the server exposes `search`, `describe` and `execute`. `execute` runs a Python script in a pydantic-monty sandbox where every garminconnect method is an async function. Tool definitions stay around 3,400 characters whatever the number of methods (303 readable).
+Code mode applied to Garmin Connect. Instead of 100+ tools (one per endpoint), the server exposes `search`, `describe` and `execute`. `execute` runs a Python script in a pydantic-monty sandbox where every garminconnect method is an async function. Tool definitions stay around 4,700 characters whatever the number of methods (303 readable).
 
 Details that may interest this sub:
 

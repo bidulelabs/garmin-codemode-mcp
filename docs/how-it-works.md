@@ -20,7 +20,7 @@ heart_rates = [row["directHeartRate"] for row in rows if row.get("directHeartRat
 return {"date": longest["startTimeLocal"][:10], "avg_hr": round(statistics.mean(heart_rates))}
 ```
 
-The three tool definitions weigh about 3,400 characters, whatever the number of Garmin methods
+The three tool definitions weigh about 4,700 characters, whatever the number of Garmin methods
 (303 readable today).
 
 ## Configuration

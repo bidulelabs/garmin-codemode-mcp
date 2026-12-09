@@ -54,6 +54,16 @@ async def test_tool_list_stays_small(make_client):
     assert len(json.dumps([tool.model_dump(mode="json", exclude_none=True) for tool in tools])) < MAX_TOOLS_LIST_CHARS
 
 
+async def test_every_tool_parameter_has_a_description(make_client):
+    async with make_client() as client:
+        tools = (await client.list_tools()).tools
+    parameters = {
+        (tool.name, name): schema for tool in tools for name, schema in tool.input_schema["properties"].items()
+    }
+    assert set(parameters) == {("search", "query"), ("describe", "names"), ("execute", "code")}
+    assert all(schema.get("description", "").strip() for schema in parameters.values())
+
+
 async def test_instructions_are_short_and_sent(make_client):
     async with make_client() as client:
         assert client.instructions == SERVER_INSTRUCTIONS

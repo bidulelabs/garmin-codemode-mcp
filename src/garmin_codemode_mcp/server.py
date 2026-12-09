@@ -24,7 +24,12 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
 from garmin_codemode_mcp.catalog import Access, GarminMethod, garmin_methods_by_name
-from garmin_codemode_mcp.login import connect_with_saved_tokens
+from garmin_codemode_mcp.login import (
+    INLINE_TOKENS_MESSAGE,
+    connect_with_saved_tokens,
+    token_store_holds_inline_tokens,
+)
+from garmin_codemode_mcp.login_page import LoginPage
 from garmin_codemode_mcp.shapes import load_recorded_shapes
 
 SEARCH_RESULT_LIMIT = 8
@@ -147,8 +152,9 @@ def log_tool_call(tool: str, started: float, outcome: str, **counts: int) -> Non
 
 
 class GarminGateway:
-    def __init__(self, connect: Callable[[], Garmin]) -> None:
+    def __init__(self, connect: Callable[[], Garmin], open_login_page: Callable[[], str]) -> None:
         self._connect = connect
+        self._open_login_page = open_login_page
         self._garmin: Garmin | None = None
         self._lock = asyncio.Lock()
         self._last_call_at = 0.0
@@ -176,12 +182,21 @@ class GarminGateway:
                 raise RuntimeError(script_run.stop_message) from None
             except GarminConnectAuthenticationError:
                 self._garmin = None
-                script_run.stop_message = (
-                    f"Garmin login missing or expired: run `{LOGIN_COMMAND}` in a terminal, then retry."
-                )
+                script_run.stop_message = await self._login_instructions()
                 raise RuntimeError(script_run.stop_message) from None
             finally:
                 self._last_call_at = time.monotonic()
+
+    async def _login_instructions(self) -> str:
+        if token_store_holds_inline_tokens():
+            return f"Garmin login expired. {INLINE_TOKENS_MESSAGE}"
+        login_url = await asyncio.to_thread(self._open_login_page)
+        return (
+            f"Garmin login missing or expired. A login page should have opened in the user's browser: {login_url} "
+            "The user types the Garmin email, password and MFA code there, and you never see them. "
+            "Never ask for the password in the chat. Retry once the user says they are logged in. "
+            f"Without a browser, the user can run `{LOGIN_COMMAND}` in a terminal instead."
+        )
 
 
 def parse_detail_metrics_within_limit(details: dict[str, Any]) -> list[dict[str, Any]]:
@@ -230,10 +245,11 @@ def execute_description(allow_writes: bool) -> str:
 def build_server(
     connect: Callable[[], Garmin] = connect_with_saved_tokens,
     allow_writes: bool = False,
+    open_login_page: Callable[[], str] | None = None,
 ) -> MCPServer:
     methods = exposed_methods(allow_writes)
     recorded_shapes = load_recorded_shapes()
-    gateway = GarminGateway(connect)
+    gateway = GarminGateway(connect, open_login_page or LoginPage().open)
     sandbox_limits: pydantic_monty.ResourceLimits = {
         "max_feed_duration_secs": SANDBOX_COMPUTE_SECONDS,
         "max_memory": SANDBOX_MEMORY_BYTES,

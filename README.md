@@ -36,9 +36,19 @@ The three tool definitions weigh about 3,400 characters, whatever the number of 
 
 You need [uv](https://docs.astral.sh/uv/).
 
-Log in once. This asks for your Garmin email, password and MFA code if your account has one,
-and saves tokens in `~/.garminconnect` (the same place as garminconnect and garmin_mcp, so an
-existing login works as is):
+Add the server to your client (below) and ask a Garmin question. The first time, when no login is
+saved, `execute` tells the assistant to send you to a login page: it opens in your browser at
+`http://127.0.0.1:<port>/login/<one-time key>`, served by the server on your own computer. Type your Garmin
+email and password there, and the MFA code if your account has one. The assistant never sees any of it:
+the page sends them to Garmin only, and the server saves tokens in `~/.garminconnect` (the same place as
+garminconnect and garmin_mcp, so an existing login works as is). Then tell the assistant you are logged
+in, and it retries.
+
+The page only answers on `127.0.0.1`, only with its random key in the address, and closes after a
+successful login or after 10 minutes. The key reaches the assistant (it is in the message that sends you
+to the page), but it is worth nothing once the page is closed.
+
+If you prefer a terminal, or have no browser, log in once with:
 
 ```bash
 uvx --from git+https://github.com/bidulelabs/garmin-codemode-mcp garmin-codemode-mcp-login
@@ -68,9 +78,10 @@ Claude Desktop (`claude_desktop_config.json`):
 | `GARMINTOKENS` | Token directory, or the token JSON itself. Default: `~/.garminconnect`. |
 | `GARMIN_CODEMODE_ALLOW_WRITES=1` | Also expose write methods (edit or delete activities, upload workouts). Off by default. |
 
-The server never logs in with a password: when the tokens are missing or expired, `execute`
-asks you to run `garmin-codemode-mcp-login` again. To switch to another Garmin account, delete the
-token directory before logging in.
+The server only logs in through the login page, and only when the tokens are missing or expired:
+`execute` then gives the assistant the address of a new page. If `GARMINTOKENS` holds the tokens
+themselves rather than a directory, there is no login page: replace the tokens, or unset it. To switch to
+another Garmin account, delete the token directory and ask a Garmin question again.
 
 ## Read-only by default
 

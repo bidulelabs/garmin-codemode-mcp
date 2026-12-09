@@ -1,6 +1,7 @@
 import getpass
 import os
 import sys
+from collections.abc import Callable
 
 from garminconnect import (
     Garmin,
@@ -10,10 +11,15 @@ from garminconnect import (
 )
 
 DEFAULT_TOKEN_DIRECTORY = "~/.garminconnect"
+INLINE_TOKENS_MESSAGE = "GARMINTOKENS holds tokens, not a directory: unset it to log in."
 
 
 def token_store() -> str:
     return os.environ.get("GARMINTOKENS") or DEFAULT_TOKEN_DIRECTORY
+
+
+def token_store_holds_inline_tokens() -> bool:
+    return token_store().lstrip().startswith(("{", "["))
 
 
 def connect_with_saved_tokens() -> Garmin:
@@ -22,18 +28,21 @@ def connect_with_saved_tokens() -> Garmin:
     return garmin
 
 
+def log_in_and_save_tokens(email: str, password: str, ask_mfa_code: Callable[[], str]) -> None:
+    Garmin(email=email, password=password, prompt_mfa=ask_mfa_code).login(token_store())
+
+
 def ask_mfa_code() -> str:
     return input("Garmin MFA code: ").strip()
 
 
 def main() -> None:
-    if token_store().lstrip().startswith(("{", "[")):
-        sys.exit("GARMINTOKENS holds tokens, not a directory: unset it to log in.")
+    if token_store_holds_inline_tokens():
+        sys.exit(INLINE_TOKENS_MESSAGE)
     email = input("Garmin email: ").strip()
     password = getpass.getpass("Garmin password: ")
-    garmin = Garmin(email=email, password=password, prompt_mfa=ask_mfa_code)
     try:
-        garmin.login(token_store())
+        log_in_and_save_tokens(email, password, ask_mfa_code)
     except (
         GarminConnectAuthenticationError,
         GarminConnectConnectionError,

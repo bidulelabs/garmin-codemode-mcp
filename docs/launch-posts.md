@@ -6,6 +6,8 @@ Claims that are true today (version 0.1.1) and can be used as they are: three to
 
 Do not claim yet: the awesome-mcp-servers listing (PR open, not merged), any user count or star count.
 
+Positioning: lead with what an athlete does with it, follow training and monitor health. Training: weekly volume, interval sessions compared, pace on the climbs of a race, cardiac drift of a long run, training load and status. Health: sleep, HRV, resting heart rate, stress, VO2 max over weeks. Code mode is the reason the answers are cheap and exact, not the headline (except on r/mcp and HN, where the technique is the interest). Creating or scheduling workouts needs writes, off by default: mention it as an option, never as the main use.
+
 Rules to respect on every venue: say the project is free and open source, say it is not affiliated with Garmin, never ask anyone for votes, answer every comment.
 
 ## Order
@@ -24,6 +26,7 @@ Hacker News asks for posts and comments written by hand, not generated or reword
 
 Title (pick one, no hype, no uppercase):
 
+- Show HN: Ask an AI about your Garmin training and health data, it writes the analysis script
 - Show HN: Garmin Connect MCP server in code mode, 23 to 71 % cheaper per question
 - Show HN: An MCP server where the model writes a script instead of calling 100+ tools
 
@@ -31,7 +34,7 @@ Link: `https://github.com/bidulelabs/garmin-codemode-mcp`
 
 First comment, in this order:
 
-1. What it is: an MCP server for Garmin Connect with three tools. The model finds methods of the garminconnect library, reads their documentation, then writes one Python script that runs in a sandbox. Only the script's answer comes back.
+1. What it is: a way to ask an AI assistant about your own training and health data in Garmin Connect (weekly volume, intervals, cardiac drift, sleep, HRV, resting heart rate). Technically, an MCP server with three tools. The model finds methods of the garminconnect library, reads their documentation, then writes one Python script that runs in a sandbox. Only the script's answer comes back.
 2. Why: a question like "cardiac drift of my last long run" needs thousands of heart rate points (6,000 per-second points on the run of the benchmark). With one tool per endpoint, the raw data goes through the model's context. Here the script reads the points and returns two numbers.
 3. What is measured: 4 questions on Sonnet 5.5, 23 to 71 % lower cost per question than the per-endpoint server, same answer on 3 of them (the fourth picks the same run but measures the drift differently: per-second points against 1 km laps). Method and numbers: https://github.com/bidulelabs/garmin-codemode-mcp/blob/main/docs/benchmarks.md
 4. What it does not do: read-only by default because the client cannot show which Garmin method a script calls. It needs uv; the Garmin login happens once, in a page the server opens in your browser on 127.0.0.1. Text written by other people in Garmin data (activity names, notes) can reach the model, so a prompt injection is possible.
@@ -42,11 +45,18 @@ First comment, in this order:
 
 Check the sidebar for the current self-promotion rules and the flair first. Expect to need: free to try, how the project was built with Claude, no referral links.
 
-Title: I built a free Garmin Connect MCP server where Claude writes a script instead of calling 100+ tools
+Title: I built a free MCP server so Claude can follow my training and my sleep and HRV from Garmin Connect
 
 Body:
 
-[One sentence of your own on why you built it.] Most Garmin MCP servers expose one tool per endpoint, so a question about a long run pulls thousands of heart rate points into the conversation.
+[One sentence of your own on why you built it: training for a race, keeping an eye on recovery.]
+
+What I ask it:
+- "How much did I run each week since September?" and "Compare my interval sessions of the last two weeks."
+- "What was the cardiac drift on my longest run this month?"
+- "How did my HRV and sleep evolve over the last 28 nights?" and "Is my resting heart rate creeping up?"
+
+Most Garmin MCP servers expose one tool per endpoint, so a question about a long run pulls thousands of heart rate points into the conversation.
 
 This server gives Claude three tools: `search` (find methods of the garminconnect library), `describe` (parameters and the recorded shape of the result), and `execute` (run a short Python script in a sandbox). The script fetches, computes and returns only the answer.
 
@@ -68,7 +78,7 @@ Title: Garmin Connect MCP in code mode: 3 tools, the model writes the script, on
 
 Body:
 
-Code mode applied to Garmin Connect. Instead of 100+ tools (one per endpoint), the server exposes `search`, `describe` and `execute`. `execute` runs a Python script in a pydantic-monty sandbox where every garminconnect method is an async function. Tool definitions stay around 4,700 characters (about 1,200 tokens, against 42,185 for the per-endpoint server) whatever the number of methods (303 readable).
+Code mode applied to Garmin Connect, for athletes who want an assistant to analyze their training and health data (volume, intervals, cardiac drift, sleep, HRV). Instead of 100+ tools (one per endpoint), the server exposes `search`, `describe` and `execute`. `execute` runs a Python script in a pydantic-monty sandbox where every garminconnect method is an async function. Tool definitions stay around 4,700 characters (about 1,200 tokens, against 42,185 for the per-endpoint server) whatever the number of methods (303 readable).
 
 Details that may interest this sub:
 
@@ -90,7 +100,7 @@ Body:
 
 Thanks for python-garminconnect, this project is built entirely on it.
 
-garmin-codemode-mcp is an MCP server that exposes three tools: `search` and `describe` read the library's methods and docstrings, and `execute` runs a short Python script in a sandbox where each method is an async function. Only the script's return value goes back to the model, so questions that need a lot of data (weekly volume over twelve weeks, cardiac drift of a long run) cost a few numbers of context instead of megabytes of JSON.
+garmin-codemode-mcp lets an AI assistant analyze your training and health data (weekly volume, intervals, cardiac drift, sleep, HRV, resting heart rate). It is an MCP server that exposes three tools: `search` and `describe` read the library's methods and docstrings, and `execute` runs a short Python script in a sandbox where each method is an async function. Only the script's return value goes back to the model, so questions that need a lot of data (weekly volume over twelve weeks, cardiac drift of a long run) cost a few numbers of context instead of megabytes of JSON.
 
 It is MIT, read-only by default, and reuses the token directory `~/.garminconnect`, so an existing login works as is. Install: `uvx garmin-codemode-mcp`.
 
@@ -100,11 +110,15 @@ https://github.com/bidulelabs/garmin-codemode-mcp
 
 Lead with a runner's question and its answer, not with the architecture.
 
-Title: I can now ask an AI questions about my Garmin data and get the answer, not a wall of JSON
+Title: I ask an AI about my training and recovery from my Garmin data, and get the answer, not a wall of JSON
 
 Body:
 
 [One screenshot of a real question and answer, for example weekly running volume over twelve weeks or the cardiac drift of the last long run.]
+
+Questions it answers from your own Garmin Connect data:
+- Training: weekly volume, interval sessions compared, pace on the climbs of your last race, cardiac drift of a long run.
+- Health and recovery: sleep and HRV over the last weeks, resting heart rate trend, stress, VO2 max.
 
 It is a free open source connector for AI assistants that support MCP (Claude, Cursor, VS Code, Codex). It reads your Garmin Connect data with your own account, and it cannot change anything by default. Your login tokens stay on your computer. Not affiliated with Garmin. Setup needs one command in a terminal (installing uv); the Garmin login then happens in your browser.
 

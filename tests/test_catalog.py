@@ -89,3 +89,16 @@ def test_client_call_other_than_connectapi_is_a_write(monkeypatch):
 def test_client_connectapi_call_is_a_read(monkeypatch):
     monkeypatch.setattr(catalog, "_garmin_functions", lambda: {"get_profile": get_profile_with_connectapi})
     assert not catalog.sends_write_request("get_profile")
+
+
+def _with_retry(send, url):
+    return send(url)
+
+
+def get_profile_with_put_reference(self):
+    return _with_retry(self.client.put, "/profile")
+
+
+def test_write_function_passed_by_reference_is_a_write(monkeypatch):
+    monkeypatch.setattr(catalog, "_garmin_functions", lambda: {"get_profile": get_profile_with_put_reference})
+    assert catalog.sends_write_request("get_profile")

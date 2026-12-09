@@ -49,24 +49,23 @@ def _garmin_functions() -> dict[str, FunctionType]:
 
 
 @cache
-def _calls_in(function: FunctionType) -> list[ast.Call]:
-    source = textwrap.dedent(inspect.getsource(function))
-    return [node for node in ast.walk(ast.parse(source)) if isinstance(node, ast.Call)]
+def _nodes_in(function: FunctionType) -> list[ast.AST]:
+    return list(ast.walk(ast.parse(textwrap.dedent(inspect.getsource(function)))))
 
 
-def _is_client_call(target: ast.Attribute) -> bool:
-    owner = target.value
+def _is_client_attribute(attribute: ast.Attribute) -> bool:
+    owner = attribute.value
     return isinstance(owner, ast.Attribute) and owner.attr == "client" and isinstance(owner.value, ast.Name)
 
 
+def _is_write_reference(attribute: ast.Attribute) -> bool:
+    if _is_client_attribute(attribute) and attribute.attr not in CLIENT_READ_FUNCTIONS:
+        return True
+    return attribute.attr in WRITE_HTTP_METHODS
+
+
 def _is_write_request(call: ast.Call) -> bool:
-    if not isinstance(call.func, ast.Attribute):
-        return False
-    if _is_client_call(call.func) and call.func.attr not in CLIENT_READ_FUNCTIONS:
-        return True
-    if call.func.attr in WRITE_HTTP_METHODS:
-        return True
-    if call.func.attr not in REQUEST_FUNCTIONS:
+    if not isinstance(call.func, ast.Attribute) or call.func.attr not in REQUEST_FUNCTIONS:
         return False
     first_argument = call.args[0] if call.args else None
     return not (isinstance(first_argument, ast.Constant) and first_argument.value == "GET")
@@ -93,10 +92,14 @@ def sends_write_request(name: str) -> bool:
         if function in seen:
             continue
         seen.add(function)
-        for call in _calls_in(function):
-            if _is_write_request(call):
+        for node in _nodes_in(function):
+            if isinstance(node, ast.Attribute) and _is_write_reference(node):
                 return True
-            called = _garminconnect_function_called(call, function)
+            if not isinstance(node, ast.Call):
+                continue
+            if _is_write_request(node):
+                return True
+            called = _garminconnect_function_called(node, function)
             if called is not None:
                 pending.append(called)
     return False

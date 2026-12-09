@@ -33,6 +33,9 @@ NAME_MATCH_WEIGHT = 3
 SUMMARY_MATCH_WEIGHT = 1
 MAX_GARMIN_CALLS_PER_EXECUTE = 100
 EXECUTE_TIMEOUT_SECONDS = 120.0
+SANDBOX_COMPUTE_SECONDS = 60.0
+RATE_LIMIT_COOLDOWN_SECONDS = 60.0
+RATE_LIMIT_MESSAGE = "Garmin rate limit reached: wait a few minutes before the next execute."
 SECONDS_BETWEEN_GARMIN_CALLS = 0.25
 MAX_OUTPUT_CHARS = 20_000
 MAX_DESCRIBED_SHAPE_CHARS = 4_000
@@ -42,6 +45,7 @@ ALLOW_WRITES_ENV_VAR = "GARMIN_CODEMODE_ALLOW_WRITES"
 LOGIN_COMMAND = "garmin-codemode-mcp-login"
 MAX_DETAIL_METRIC_VALUES = 2_000_000
 EXECUTE_ENDED_MESSAGE = "This execute has already ended: its remaining Garmin calls are refused."
+NOT_AWAITED_CALL_TEXT = "<coroutine external_future("
 
 logger = logging.getLogger("garmin_codemode_mcp")
 
@@ -148,8 +152,11 @@ class GarminGateway:
         self._garmin: Garmin | None = None
         self._lock = asyncio.Lock()
         self._last_call_at = 0.0
+        self._rate_limited_until = 0.0
 
     async def call(self, script_run: ScriptRun, method_name: str, args: tuple[Any, ...], kwargs: dict[str, Any]) -> Any:
+        if time.monotonic() < self._rate_limited_until:
+            script_run.stop_message = RATE_LIMIT_MESSAGE
         if script_run.stop_message is not None:
             raise RuntimeError(script_run.stop_message)
         if script_run.garmin_calls >= MAX_GARMIN_CALLS_PER_EXECUTE:
@@ -164,7 +171,8 @@ class GarminGateway:
                     self._garmin = await asyncio.to_thread(self._connect)
                 return await asyncio.to_thread(getattr(self._garmin, method_name), *args, **kwargs)
             except GarminConnectTooManyRequestsError:
-                script_run.stop_message = "Garmin rate limit reached: wait a few minutes before the next execute."
+                self._rate_limited_until = time.monotonic() + RATE_LIMIT_COOLDOWN_SECONDS
+                script_run.stop_message = RATE_LIMIT_MESSAGE
                 raise RuntimeError(script_run.stop_message) from None
             except GarminConnectAuthenticationError:
                 self._garmin = None
@@ -227,7 +235,7 @@ def build_server(
     recorded_shapes = load_recorded_shapes()
     gateway = GarminGateway(connect)
     sandbox_limits: pydantic_monty.ResourceLimits = {
-        "max_feed_duration_secs": EXECUTE_TIMEOUT_SECONDS,
+        "max_feed_duration_secs": SANDBOX_COMPUTE_SECONDS,
         "max_memory": SANDBOX_MEMORY_BYTES,
         "max_recursion_depth": SANDBOX_RECURSION_DEPTH,
     }
@@ -338,6 +346,9 @@ def build_server(
                     "The script returned a value that is not JSON: use text or number keys and finite numbers."
                 ) from None
             output_chars = len(output_json)
+            if NOT_AWAITED_CALL_TEXT in output_json:
+                outcome = "not_awaited"
+                raise ToolError("The script returned a Garmin call it did not await: await every Garmin method.")
             if output_chars > MAX_OUTPUT_CHARS:
                 outcome = "output_too_large"
                 raise ToolError(

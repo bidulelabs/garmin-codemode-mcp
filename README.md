@@ -101,13 +101,14 @@ account: keep writes off if your account receives text from others.
 | Limit | Value |
 |---|---|
 | Garmin calls | 100, one at a time, at least 0.25 s apart (also inside `asyncio.gather`) |
-| Duration | 120 s |
+| Duration | 120 s in all, Garmin calls included; 60 s of script computing |
 | Output | 20,000 characters |
 | Sandbox memory | 256 MB |
 | `parse_activity_detail_metrics` | 2,000,000 values per call |
 
 After a Garmin rate limit, every later Garmin call of the script fails and `execute` returns
-the rate limit error, even if the script caught it. When `execute` ends (timeout included), its
+the rate limit error, even if the script caught it. For the next 60 s, other `execute` runs
+get the same error without calling Garmin. When `execute` ends (timeout included), its
 Garmin calls still waiting are refused; a call already sent may still complete. The sandbox has no
 file system, network or environment variables.
 

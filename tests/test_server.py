@@ -250,11 +250,35 @@ async def test_slow_garmin_call_is_stopped_by_the_timeout(make_client, monkeypat
     assert "longer than" in result.content[0].text
 
 
-async def test_endless_loop_is_stopped(make_client, monkeypatch):
-    monkeypatch.setattr(server_module, "EXECUTE_TIMEOUT_SECONDS", 1.0)
+async def test_endless_loop_is_stopped_by_the_sandbox(make_client, monkeypatch):
+    monkeypatch.setattr(server_module, "SANDBOX_COMPUTE_SECONDS", 0.5)
     async with make_client() as client:
         result = await run_script(client, "while True:\n    pass")
     assert result.is_error
+    assert "time limit" in result.content[0].text
+
+
+async def test_next_execute_after_a_rate_limit_does_not_call_garmin(make_client, fake_garmin):
+    async with make_client() as client:
+        await run_script(client, 'await get_sleep_data("2026-12-01")')
+        result = await run_script(client, 'await get_hrv_data("2026-12-01")')
+    assert "rate limit" in result.content[0].text
+    assert [name for name, _ in fake_garmin.calls] == ["get_sleep_data"]
+
+
+async def test_execute_after_the_cooldown_calls_garmin_again(make_client, monkeypatch):
+    monkeypatch.setattr(server_module, "RATE_LIMIT_COOLDOWN_SECONDS", 0)
+    async with make_client() as client:
+        await run_script(client, 'await get_sleep_data("2026-12-01")')
+        result = await run_script(client, 'await get_hrv_data("2026-12-01")\n1')
+    assert not result.is_error
+
+
+async def test_garmin_method_not_awaited_is_refused(make_client):
+    async with make_client() as client:
+        result = await run_script(client, '{"hrv": get_hrv_data("2026-12-01")}')
+    assert result.is_error
+    assert "await every Garmin method" in result.content[0].text
 
 
 async def test_oversized_output_is_refused(make_client, monkeypatch):
@@ -326,6 +350,7 @@ async def test_value_that_is_not_json_is_refused(make_client, code):
         ('await get_stats("2026-12-01")', "timeout", ("EXECUTE_TIMEOUT_SECONDS", 0.5)),
         ('return "x" * 200', "output_too_large", ("MAX_OUTPUT_CHARS", 100)),
         ("return {(1, 2): 3}", "not_json", None),
+        ('get_hrv_data("2026-12-01")', "not_awaited", None),
         ("def (", "MontySyntaxError", None),
     ],
 )
@@ -391,10 +416,10 @@ async def test_detail_metrics_over_the_limit_are_refused(make_client, monkeypatc
 async def test_queued_call_is_refused_once_its_execute_has_timed_out(make_client, fake_garmin, monkeypatch):
     monkeypatch.setattr(server_module, "EXECUTE_TIMEOUT_SECONDS", 0.5)
     async with make_client(allow_writes=True) as client:
-        first, second = await asyncio.gather(
-            run_script(client, 'await get_stats("2026-12-01")'),
-            run_script(client, "await delete_activity(7)"),
-        )
+        slow_read = asyncio.create_task(run_script(client, 'await get_stats("2026-12-01")'))
+        await asyncio.sleep(0.1)
+        second = await run_script(client, "await delete_activity(7)")
+        first = await slow_read
         await asyncio.sleep(2.5)
     assert first.is_error
     assert second.is_error

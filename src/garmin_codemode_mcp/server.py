@@ -320,7 +320,8 @@ def build_server(
             "Shapes hold keys and types only: a list shown as its item `[...]`, `<key>` for keys that are dates "
             "or ids, `a | b` when a value varies. Pass every method the script will call in one request: "
             "names are case-sensitive, with no limit on their number, and those that are not available methods "
-            "are listed under `unknown` instead of failing."
+            "are listed under `unknown` instead of failing. "
+            f"A shape longer than {MAX_DESCRIBED_SHAPE_CHARS} characters is cut."
         ),
         annotations=ToolAnnotations(read_only_hint=True, idempotent_hint=True, open_world_hint=False),
     )

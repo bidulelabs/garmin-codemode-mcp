@@ -1,0 +1,54 @@
+[project]
+name = "garmin-codemode-mcp"
+version = "0.1.0"
+description = "MCP server for Garmin Connect in code mode: the model writes a short Python script, only its answer reaches the context"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Bidule Labs" }]
+requires-python = ">=3.12"
+keywords = ["mcp", "garmin", "garmin-connect", "code-mode", "claude"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Operating System :: OS Independent",
+    "Typing :: Typed",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
+dependencies = [
+    "garminconnect>=0.3.22,<0.4",
+    "mcp>=2.3,<3",
+    "pydantic-monty>=1.7,<2",
+]
+
+[project.urls]
+Repository = "https://github.com/bidulelabs/garmin-codemode-mcp"
+Issues = "https://github.com/bidulelabs/garmin-codemode-mcp/issues"
+
+[project.scripts]
+garmin-codemode-mcp = "garmin_codemode_mcp.server:main"
+garmin-codemode-mcp-login = "garmin_codemode_mcp.login:main"
+
+[build-system]
+requires = ["uv_build>=0.12.23,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2",
+    "pytest-asyncio>=1.5",
+    "ruff>=0.17",
+    "ty>=1.3",
+]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "ASYNC", "PT"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

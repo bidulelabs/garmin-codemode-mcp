@@ -1,23 +1,168 @@
-# garmin-codemode-mcp
-
-[![PyPI](https://img.shields.io/pypi/v/garmin-codemode-mcp)](https://pypi.org/project/garmin-codemode-mcp/)
-[![Python](https://img.shields.io/pypi/pyversions/garmin-codemode-mcp)](https://pypi.org/project/garmin-codemode-mcp/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/bidulelabs/garmin-codemode-mcp/blob/main/LICENSE)
-
 <!-- mcp-name: io.github.bidulelabs/garmin-codemode -->
 
-An MCP server for Garmin Connect in code mode. Instead of one tool per endpoint, the model
-gets three tools and writes a short Python script against the
-[garminconnect](https://github.com/cyberjunky/python-garminconnect) library. The script runs
-in a sandbox, and only what it returns reaches the model's context.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bidulelabs/garmin-codemode-mcp/main/docs/assets/banner-dark.svg">
+    <img alt="garmin-codemode-mcp: talk to your Garmin data, get answers, not data dumps" src="https://raw.githubusercontent.com/bidulelabs/garmin-codemode-mcp/main/docs/assets/banner-light.svg" width="100%">
+  </picture>
+</p>
 
-A question like "my weekly running volume over 12 weeks" or "the cardiac drift of my last long
-run" becomes one script: it fetches the activities, reads 1,600 heart rate points, computes the
-answer, and returns a few numbers instead of megabytes of JSON.
+<p align="center">
+  <a href="#get-started-in-3-steps"><b>Get started</b></a> ·
+  <a href="#what-you-can-ask">What you can ask</a> ·
+  <a href="#your-data-stays-yours">Privacy</a> ·
+  <a href="#benchmarks">Benchmarks</a> ·
+  <a href="#how-it-works">How it works</a>
+</p>
 
-Not affiliated with or endorsed by Garmin.
+<p align="center">
+  <a href="https://pypi.org/project/garmin-codemode-mcp/"><img alt="PyPI" src="https://img.shields.io/pypi/v/garmin-codemode-mcp"></a>
+  <a href="https://pypi.org/project/garmin-codemode-mcp/"><img alt="Python" src="https://img.shields.io/pypi/pyversions/garmin-codemode-mcp"></a>
+  <a href="https://github.com/bidulelabs/garmin-codemode-mcp/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+  <img alt="Read-only by default" src="https://img.shields.io/badge/Garmin_account-read--only_by_default-2ea44f">
+</p>
+
+**garmin-codemode-mcp** connects your Garmin Connect account to AI assistants like Claude.
+Ask a question about your training in plain words. The assistant writes a tiny program that
+runs on your computer, crunches your Garmin data, and reads back only the answer.
+
+Free, open source, and it cannot change anything in your Garmin account unless you switch
+that on. Not affiliated with Garmin.
+
+<p align="center">
+  <img alt="Illustrative conversation: a question about weekly running volume, answered with a short sentence and a bar chart" src="https://raw.githubusercontent.com/bidulelabs/garmin-codemode-mcp/main/docs/assets/example.svg" width="760">
+</p>
+
+## What you can ask
+
+- 🏃 **Training:** "How much did I run each week since September?" · "Compare my interval sessions of the last two weeks."
+- 😴 **Sleep and recovery:** "How did my HRV and sleep evolve over the last 28 nights?" · "Is my resting heart rate creeping up?"
+- ❤️ **Heart rate:** "What was the cardiac drift on my longest run this month?"
+- ⛰️ **Races and climbs:** "How did my pace change on the climbs of my last trail race?"
+- ⌚ **Everything else Garmin Connect knows:** steps, stress, VO2 max, training status, personal records, gear, and more. 303 kinds of data in all.
+
+## Why it is different
+
+❌ **Most Garmin connectors** give the assistant one tool per screen of the Garmin app, often
+more than 100. A question about one long run pours thousands of raw heart rate points into
+the conversation: slower, more expensive, and easy for the assistant to lose track of.
+
+✅ **With garmin-codemode-mcp** the assistant writes a few lines of code that run next to your
+data. It reads the result, not the raw data.
+
+| 💸 **23 to 71 %** | 📉 **4 to 11 times** | 🪶 **50 times** |
+|:---:|:---:|:---:|
+| cheaper per question | less data read by the assistant | lighter to load when the chat starts |
+
+Measured against the most popular Garmin connector, on the same questions. See the
+[benchmarks](#benchmarks).
+
+- 🆓 **Free and open source.** MIT license. No account to create besides your Garmin one.
+- 🔒 **Read-only by default.** It cannot edit, delete or upload anything in your Garmin account.
+- 🏠 **Your login stays on your computer.** There is no server of ours in between.
+- 🧮 **Real math, not guesses.** Averages, trends and drift are computed by code, not estimated by the model.
+- 🤝 **Works with your assistant.** Claude Code, Claude Desktop, Cursor, VS Code and Codex.
+
+## Get started in 3 steps
+
+**1. Install uv**, a small free tool that runs Python apps. One line in a terminal:
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+On Windows: `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
+
+**2. Log in to Garmin once.** It asks for your Garmin email, password and code if your account
+has one, and keeps the login on your computer:
+
+```bash
+uvx --from garmin-codemode-mcp garmin-codemode-mcp-login
+```
+
+**3. Add it to your assistant.**
+
+<p>
+  <a href="https://cursor.com/en/install-mcp?name=garmin&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyJnYXJtaW4tY29kZW1vZGUtbWNwIl19"><img alt="Add to Cursor" src="https://img.shields.io/badge/Add_to-Cursor-1C1917?style=for-the-badge&logo=cursor&logoColor=white"></a>
+  <a href="https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522garmin%2522%252C%2522command%2522%253A%2522uvx%2522%252C%2522args%2522%253A%255B%2522garmin-codemode-mcp%2522%255D%257D"><img alt="Install in VS Code" src="https://img.shields.io/badge/Install_in-VS_Code-0098FF?style=for-the-badge&logo=visualstudiocode&logoColor=white"></a>
+  <a href="https://github.com/bidulelabs/garmin-codemode-mcp/releases/latest"><img alt="Download for Claude Desktop" src="https://img.shields.io/badge/Download_for-Claude_Desktop-D97757?style=for-the-badge&logo=claude&logoColor=white"></a>
+</p>
+
+Claude Code, in a terminal:
+
+```bash
+claude mcp add garmin -- uvx garmin-codemode-mcp
+```
+
+Then ask: *"How much did I run last week?"*
+
+<details>
+<summary><b>Other assistants and manual setup</b></summary>
+
+Claude Desktop: download the `.mcpb` file of the [latest release](https://github.com/bidulelabs/garmin-codemode-mcp/releases/latest) and open it,
+or add this to `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "garmin": {
+      "command": "uvx",
+      "args": ["garmin-codemode-mcp"]
+    }
+  }
+}
+```
+
+Claude Code can also install it as a plugin, which only adds the server:
+
+```
+/plugin install garmin-codemode --marketplace bidulelabs/garmin-codemode-mcp
+```
+
+Codex:
+
+```bash
+codex mcp add garmin -- uvx garmin-codemode-mcp
+```
+
+To run the latest commit instead of the last release, replace `garmin-codemode-mcp` by
+`--from git+https://github.com/bidulelabs/garmin-codemode-mcp garmin-codemode-mcp` in the
+commands above (not in the buttons).
+
+</details>
+
+## Your data stays yours
+
+- 🔑 Your Garmin login is saved in a folder on your computer (`~/.garminconnect`). It is never sent to the assistant.
+- 👀 The assistant only sees what its small program returns: the answer to your question. That answer goes to your AI provider like any message you type.
+- 🛡️ Read-only unless you turn writing on yourself. Even then, it is marked so that your assistant asks before each run.
+- ⚠️ Activity names and notes are text. If someone else wrote them (a shared course, for example), they could try to trick the assistant. Read-only keeps the harm small.
+
+<details>
+<summary><b>Questions</b></summary>
+
+**Do I need to know how to code?** No. You ask in plain words, and the assistant writes the code.
+You only use a terminal once, to install uv and log in.
+
+**Does it cost anything?** No. It is free and open source. Your AI assistant may have its own
+price, and this server keeps each question light.
+
+**Which watches?** Any Garmin device that syncs to Garmin Connect. The server reads Garmin
+Connect, not the watch.
+
+**How do I switch to another Garmin account?** Delete the `~/.garminconnect` folder, then log in again.
+
+</details>
+
+---
+
+# For developers
 
 ## How it works
+
+Instead of one tool per endpoint, the model gets three tools and writes a short Python script
+against the [garminconnect](https://github.com/cyberjunky/python-garminconnect) library. The
+script runs in a sandbox, and only what it returns reaches the model's context.
 
 | Tool | What it does |
 |---|---|
@@ -38,74 +183,16 @@ return {"date": longest["startTimeLocal"][:10], "avg_hr": round(statistics.mean(
 The three tool definitions weigh about 3,400 characters, whatever the number of Garmin methods
 (303 readable today).
 
-## Setup
-
-You need [uv](https://docs.astral.sh/uv/).
-
-Add the server to your client (below) and ask a Garmin question. The first time, when no login is
-saved, `execute` tells the assistant to send you to a login page: it opens in your browser at
-`http://127.0.0.1:<port>/login/<one-time key>`, served by the server on your own computer. Type your Garmin
-email and password there, and the MFA code if your account has one. The assistant never sees any of it:
-the page sends them to Garmin only, and the server saves tokens in `~/.garminconnect` (the same place as
-garminconnect and garmin_mcp, so an existing login works as is). Then tell the assistant you are logged
-in, and it retries.
-
-The page only answers on `127.0.0.1`, only with its random key in the address, and closes after a
-successful login or after 10 minutes. The key reaches the assistant (it is in the message that sends you
-to the page), but it is worth nothing once the page is closed.
-
-If you prefer a terminal, or have no browser, log in once with:
-
-```bash
-uvx --from garmin-codemode-mcp garmin-codemode-mcp-login
-```
-
-Claude Code:
-
-```bash
-claude mcp add garmin -- uvx garmin-codemode-mcp
-```
-
-Claude Desktop (`claude_desktop_config.json`):
-
-```json
-{
-  "mcpServers": {
-    "garmin": {
-      "command": "uvx",
-      "args": ["garmin-codemode-mcp"]
-    }
-  }
-}
-```
-
-Claude Desktop also installs the `.mcpb` file attached to each [release](https://github.com/bidulelabs/garmin-codemode-mcp/releases): open it, then log in once as above.
-
-Claude Code can also install it as a plugin, which only adds the server (log in once as above):
-
-```
-/plugin install garmin-codemode --marketplace bidulelabs/garmin-codemode-mcp
-```
-
-Other clients:
-
-| Client | Install |
-|---|---|
-| Cursor | [One-click install](cursor://anysphere.cursor-deeplink/mcp/install?name=garmin&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyJnYXJtaW4tY29kZW1vZGUtbWNwIl19) |
-| VS Code | [One-click install](vscode:mcp/install?%7B%22name%22%3A%22garmin%22%2C%22type%22%3A%22stdio%22%2C%22command%22%3A%22uvx%22%2C%22args%22%3A%5B%22garmin-codemode-mcp%22%5D%7D) |
-| Codex | `codex mcp add garmin -- uvx garmin-codemode-mcp` |
-
-To run the latest commit instead of the last release, replace `garmin-codemode-mcp` by `--from git+https://github.com/bidulelabs/garmin-codemode-mcp garmin-codemode-mcp` in the commands above (not in the one-click links).
+## Configuration
 
 | Variable | Effect |
 |---|---|
 | `GARMINTOKENS` | Token directory, or the token JSON itself. Default: `~/.garminconnect`. |
 | `GARMIN_CODEMODE_ALLOW_WRITES=1` | Also expose write methods (edit or delete activities, upload workouts). Off by default. |
 
-The server only logs in through the login page, and only when the tokens are missing or expired:
-`execute` then gives the assistant the address of a new page. If `GARMINTOKENS` holds the tokens
-themselves rather than a directory, there is no login page: replace the tokens, or unset it. To switch to
-another Garmin account, delete the token directory and ask a Garmin question again.
+The server never logs in with a password: when the tokens are missing or expired, `execute`
+asks you to run `garmin-codemode-mcp-login` again. The token directory is the same as
+garminconnect and garmin_mcp, so an existing login works as is.
 
 ## Read-only by default
 

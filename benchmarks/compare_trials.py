@@ -86,7 +86,8 @@ def criteria_lines(grouped: dict[tuple[str, str], list[Trial]]) -> list[str]:
     quick_questions = [
         question
         for question in SHARED_QUESTIONS
-        if all(t.exploratory_executes <= MAX_EXPLORATORY_EXECUTES for t in grouped.get((question, "ours"), []))
+        if grouped.get((question, "ours"))
+        and all(t.exploratory_executes <= MAX_EXPLORATORY_EXECUTES for t in grouped[question, "ours"])
     ]
     return [
         f"Our average cost {our_average_cost:.3f} vs prototype {PROTOTYPE_AVERAGE_COST_USD}: "

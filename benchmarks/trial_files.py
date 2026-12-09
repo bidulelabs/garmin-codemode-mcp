@@ -39,9 +39,9 @@ def tool_names_called(session_id: str, projects_dir: Path = CLAUDE_PROJECTS_DIR)
 
 def read_trial(result_file: Path, projects_dir: Path = CLAUDE_PROJECTS_DIR) -> Trial:
     question, arm, repetition = result_file.stem.rsplit("_", 2)
-    result = json.loads(result_file.read_text())
-    if result["is_error"]:
-        raise ValueError(f"{result_file.name} ended in error: {result['result']}")
+    result = json.loads(result_file.read_text() or "{}")
+    if result.get("is_error", True) or "result" not in result:
+        raise ValueError(f"{result_file.name} ended in error: {result.get('subtype', 'no result from claude')}")
     tool_names = tool_names_called(result["session_id"], projects_dir)
     usage = result["usage"]
     return Trial(

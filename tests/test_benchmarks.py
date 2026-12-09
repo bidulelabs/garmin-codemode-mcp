@@ -95,6 +95,16 @@ def test_read_trial_refuses_a_run_that_ended_in_error(tmp_path):
         read_trial(results_dir / "volume_ours_2.json", projects_dir)
 
 
+def test_read_trial_refuses_an_empty_result_file_and_a_run_without_result(tmp_path):
+    results_dir, projects_dir = write_trial_files(tmp_path, [])
+    (results_dir / "volume_ours_3.json").write_text("")
+    (results_dir / "volume_ours_4.json").write_text(json.dumps({"is_error": False, "subtype": "error_max_turns"}))
+
+    for file_name in ("volume_ours_3.json", "volume_ours_4.json"):
+        with pytest.raises(ValueError, match="ended in error"):
+            read_trial(results_dir / file_name, projects_dir)
+
+
 def test_read_trials_reads_every_result_file_and_ignores_the_mcp_config(tmp_path):
     results_dir, projects_dir = write_trial_files(tmp_path, ["mcp__garmin__execute"])
     (results_dir / "mcp-ours.json").write_text("{}")
@@ -164,6 +174,12 @@ def test_criteria_lines_pass_when_cheaper_than_the_prototype_and_quick():
     cost_line, exploration_line = criteria_lines(grouped)
     assert cost_line.endswith(": ok")
     assert exploration_line.endswith("(ok)")
+
+
+def test_criteria_lines_do_not_count_a_question_without_runs_as_quick():
+    grouped = {("volume", "ours"): [make_trial("volume", execute_calls=1)]}
+
+    assert criteria_lines(grouped)[1].endswith("(MISSED)")
 
 
 def test_criteria_lines_flag_a_higher_cost_and_slow_questions():

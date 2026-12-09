@@ -30,6 +30,7 @@ RAW_OR_SESSION_METHODS = frozenset(
 )
 WRITE_HTTP_METHODS = frozenset({"post", "put", "patch", "delete"})
 REQUEST_FUNCTIONS = frozenset({"request", "_api_call", "_run_request"})
+GARMINCONNECT_MODULE_PREFIX = "garminconnect"
 
 
 @dataclass(frozen=True)
@@ -47,8 +48,8 @@ def _garmin_functions() -> dict[str, FunctionType]:
 
 
 @cache
-def _calls_in(name: str) -> list[ast.Call]:
-    source = textwrap.dedent(inspect.getsource(_garmin_functions()[name]))
+def _calls_in(function: FunctionType) -> list[ast.Call]:
+    source = textwrap.dedent(inspect.getsource(function))
     return [node for node in ast.walk(ast.parse(source)) if isinstance(node, ast.Call)]
 
 
@@ -63,25 +64,31 @@ def _is_write_request(call: ast.Call) -> bool:
     return not (isinstance(first_argument, ast.Constant) and first_argument.value == "GET")
 
 
-def _name_of_self_method_called(call: ast.Call, functions: dict[str, FunctionType]) -> str | None:
+def _garminconnect_function_called(call: ast.Call, caller: FunctionType) -> FunctionType | None:
     target = call.func
     if isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name) and target.value.id == "self":
-        return target.attr if target.attr in functions else None
-    return None
+        called = _garmin_functions().get(target.attr)
+    elif isinstance(target, ast.Name):
+        called = inspect.unwrap(caller).__globals__.get(target.id)
+    else:
+        return None
+    is_garminconnect_function = isinstance(called, FunctionType) and called.__module__.startswith(
+        GARMINCONNECT_MODULE_PREFIX
+    )
+    return called if is_garminconnect_function else None
 
 
 def sends_write_request(name: str) -> bool:
-    functions = _garmin_functions()
-    pending, seen = [name], set()
+    pending, seen = [_garmin_functions()[name]], set()
     while pending:
-        current = pending.pop()
-        if current in seen:
+        function = pending.pop()
+        if function in seen:
             continue
-        seen.add(current)
-        for call in _calls_in(current):
+        seen.add(function)
+        for call in _calls_in(function):
             if _is_write_request(call):
                 return True
-            called = _name_of_self_method_called(call, functions)
+            called = _garminconnect_function_called(call, function)
             if called is not None:
                 pending.append(called)
     return False

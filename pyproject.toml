@@ -9,6 +9,9 @@ authors = [{ name = "Bidule Labs" }]
 requires-python = ">=3.12"
 keywords = ["mcp", "garmin", "garmin-connect", "code-mode", "claude"]
 classifiers = [
+    "Development Status :: 4 - Beta",
+    "Operating System :: OS Independent",
+    "Typing :: Typed",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
@@ -21,11 +24,11 @@ dependencies = [
 
 [project.urls]
 Repository = "https://github.com/bidulelabs/garmin-codemode-mcp"
+Issues = "https://github.com/bidulelabs/garmin-codemode-mcp/issues"
 
 [project.scripts]
 garmin-codemode-mcp = "garmin_codemode_mcp.server:main"
 garmin-codemode-mcp-login = "garmin_codemode_mcp.login:main"
-garmin-codemode-mcp-record-shapes = "garmin_codemode_mcp.shapes:main"
 
 [build-system]
 requires = ["uv_build>=0.12.23,<0.13.0"]

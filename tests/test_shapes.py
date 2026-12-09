@@ -1,6 +1,10 @@
+import json
 import re
 from importlib import metadata
 
+import pytest
+
+from garmin_codemode_mcp import shapes
 from garmin_codemode_mcp.catalog import Access, garmin_methods_by_name
 from garmin_codemode_mcp.shapes import (
     MAX_SHAPE_DEPTH,
@@ -73,3 +77,39 @@ def test_recorded_shapes_hold_only_keys_and_type_names():
             assert key.isidentifier() or key == "<key>", (name, key)
         for leaf in re.findall(r"[^\s{}\[\],|]+", re.sub(r"[^\s{}\[\],|]+:", "", shape)):
             assert leaf in SHAPE_TYPE_NAMES, (name, leaf)
+
+
+class AnyGarmin:
+    def __getattr__(self, name):
+        return lambda **arguments: {"recorded": 1}
+
+
+@pytest.fixture
+def record_without_garmin(monkeypatch):
+    monkeypatch.setattr(shapes, "connect_with_saved_tokens", AnyGarmin)
+    monkeypatch.setattr(shapes, "SECONDS_BETWEEN_RECORDED_CALLS", 0)
+    monkeypatch.setattr(shapes, "sample_values_by_parameter_name", lambda garmin: SAMPLE_VALUES)
+
+
+SAMPLE_VALUES = {"cdate": "2026-12-01", "start": "2026-11-25", "end": "2026-12-01", "activity_id": 1}
+
+
+def _previous_file(tmp_path, library_version):
+    path = tmp_path / "shapes.json"
+    previous = {"garminconnect_version": library_version, "shapes": {"get_hrv_data": "{old: str}"}, "not_recorded": {}}
+    path.write_text(json.dumps(previous))
+    return path
+
+
+def test_recording_again_on_the_same_library_version_keeps_recorded_shapes(tmp_path, record_without_garmin):
+    path = _previous_file(tmp_path, metadata.version("garminconnect"))
+    shapes.record_shapes(path)
+    assert json.loads(path.read_text())["shapes"]["get_hrv_data"] == "{old: str}"
+
+
+def test_recording_after_a_library_upgrade_records_every_shape_again(tmp_path, record_without_garmin):
+    path = _previous_file(tmp_path, "0.0.1")
+    shapes.record_shapes(path)
+    recorded = json.loads(path.read_text())
+    assert recorded["shapes"]["get_hrv_data"] == "{recorded: int}"
+    assert recorded["garminconnect_version"] == metadata.version("garminconnect")

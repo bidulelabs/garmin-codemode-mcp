@@ -1,3 +1,4 @@
+from garmin_codemode_mcp import catalog
 from garmin_codemode_mcp.catalog import Access, access_of, garmin_methods_by_name, sends_write_request
 
 
@@ -37,3 +38,36 @@ def test_every_public_method_is_listed_with_a_summary():
     assert len(methods) > 400
     assert all(method.summary for method in methods.values())
     assert not any(name.startswith("_") for name in methods)
+
+
+class FakeSession:
+    def post(self, url):
+        return url
+
+
+def _send_report(session):
+    return session.post("/report")
+
+
+def _read_report(session):
+    return session.get("/report")
+
+
+def get_report(self):
+    return _send_report(self.session)
+
+
+def get_report_read_only(self):
+    return _read_report(self.session)
+
+
+def test_write_request_in_a_module_helper_is_found(monkeypatch):
+    monkeypatch.setattr(catalog, "GARMINCONNECT_MODULE_PREFIX", __name__)
+    monkeypatch.setattr(catalog, "_garmin_functions", lambda: {"get_report": get_report})
+    assert catalog.sends_write_request("get_report")
+
+
+def test_read_only_module_helper_is_not_a_write(monkeypatch):
+    monkeypatch.setattr(catalog, "GARMINCONNECT_MODULE_PREFIX", __name__)
+    monkeypatch.setattr(catalog, "_garmin_functions", lambda: {"get_report_read_only": get_report_read_only})
+    assert not catalog.sends_write_request("get_report_read_only")

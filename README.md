@@ -79,8 +79,8 @@ methods unless `GARMIN_CODEMODE_ALLOW_WRITES=1`, and then marks `execute` as des
 clients ask before each run.
 
 A method counts as a read when its name starts with `get_`, `count_`, `search_`,
-`calculate_`, `lookup_` or `has_`, and when its source code, followed through the helpers it
-calls, sends no POST, PUT, PATCH or DELETE request. Every other method counts as a write,
+`calculate_`, `lookup_` or `has_`, and when its source code, followed through the garminconnect
+methods and functions it calls, sends no POST, PUT, PATCH or DELETE request. Every other method counts as a write,
 including methods a new garminconnect version adds. Raw requests (`connectapi`,
 `query_garmin_graphql`), file downloads and session methods are never exposed.
 
@@ -104,7 +104,8 @@ account: keep writes off if your account receives text from others.
 | Output | 20,000 characters |
 | Sandbox memory | 256 MB |
 
-A Garmin rate limit stops the script at once, even if it catches the error. The sandbox has no
+After a Garmin rate limit, every later Garmin call of the script fails and `execute` returns
+the rate limit error, even if the script caught it. The sandbox has no
 file system, network or environment variables.
 
 ## Result shapes
@@ -112,17 +113,18 @@ file system, network or environment variables.
 `describe` shows the shape of each read method's result, recorded once on a real account and
 shipped in `src/garmin_codemode_mcp/shapes.json`. Shapes hold keys and types only: dates and
 ids used as keys become `<key>`, and tests check that no value is left. Methods that could not
-be recorded (no sample id, endpoint not available for the account) say so.
+be recorded (no sample id, endpoint not available for the account) say so. Shapes longer than
+4,000 characters are cut in `describe`.
 
 After a garminconnect upgrade, record them again on your own account, then read the diff
 before committing it:
 
 ```bash
-uv run garmin-codemode-mcp-record-shapes
+uv run python -m garmin_codemode_mcp.shapes
 ```
 
-The recording makes about 300 read calls, 0.6 s apart, and resumes where it stopped if Garmin
-rate-limits it.
+The recording makes about 300 read calls, 0.6 s apart. If Garmin rate-limits it, run it again:
+it keeps the shapes already recorded for the same garminconnect version.
 
 ## Development
 

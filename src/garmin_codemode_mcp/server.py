@@ -35,6 +35,7 @@ MAX_GARMIN_CALLS_PER_EXECUTE = 100
 EXECUTE_TIMEOUT_SECONDS = 120.0
 SECONDS_BETWEEN_GARMIN_CALLS = 0.25
 MAX_OUTPUT_CHARS = 20_000
+MAX_DESCRIBED_SHAPE_CHARS = 4_000
 SANDBOX_MEMORY_BYTES = 256 * 1024 * 1024
 SANDBOX_RECURSION_DEPTH = 200
 ALLOW_WRITES_ENV_VAR = "GARMIN_CODEMODE_ALLOW_WRITES"
@@ -114,14 +115,17 @@ def search_method_lines(query: str, methods: dict[str, GarminMethod]) -> list[st
 
 
 def result_shape(name: str, recorded: dict[str, Any]) -> str:
-    if name in recorded["shapes"]:
-        return recorded["shapes"][name]
-    reason = recorded["not_recorded"].get(name, "write methods are not recorded")
-    return f"not recorded ({reason}): return the keys of one result to learn it"
+    if name not in recorded["shapes"]:
+        reason = recorded["not_recorded"].get(name, "not recorded for this garminconnect version")
+        return f"not recorded ({reason}): return the keys of one result to learn it"
+    shape = recorded["shapes"][name]
+    if len(shape) <= MAX_DESCRIBED_SHAPE_CHARS:
+        return shape
+    return f"{shape[:MAX_DESCRIBED_SHAPE_CHARS]}... (cut: return the keys you need from one result)"
 
 
 def compact_json(output: dict[str, Any]) -> str:
-    return json.dumps(output, ensure_ascii=False, separators=(",", ":"), default=str)
+    return json.dumps(output, ensure_ascii=False, separators=(",", ":"), allow_nan=False, default=str)
 
 
 def tool_result_from_json(text: str) -> CallToolResult:
@@ -293,20 +297,39 @@ def build_server(
         printed = pydantic_monty.CollectString()
         outcome, output_chars = "unexpected_error", 0
         try:
-            async with asyncio.timeout(EXECUTE_TIMEOUT_SECONDS):
-                async with ctx.request_context.lifespan_context.checkout(limits=sandbox_limits) as sandbox:
-                    script_return_value = await sandbox.feed_run(
-                        code,
-                        external_lookup=_sandbox_functions(gateway, script_run, list(methods)),
-                        print_callback=printed,
-                    )
+            script_error: pydantic_monty.MontySyntaxError | pydantic_monty.MontyRuntimeError | None = None
+            script_return_value = None
+            try:
+                async with asyncio.timeout(EXECUTE_TIMEOUT_SECONDS):
+                    async with ctx.request_context.lifespan_context.checkout(limits=sandbox_limits) as sandbox:
+                        script_return_value = await sandbox.feed_run(
+                            code,
+                            external_lookup=_sandbox_functions(gateway, script_run, list(methods)),
+                            print_callback=printed,
+                        )
+            except (pydantic_monty.MontySyntaxError, pydantic_monty.MontyRuntimeError) as error:
+                script_error = error
+            except TimeoutError:
+                outcome = "timeout"
+                raise ToolError(
+                    f"The script ran longer than {EXECUTE_TIMEOUT_SECONDS:.0f} s and was stopped."
+                ) from None
             if script_run.stop_message is not None:
                 outcome = "garmin_stopped"
                 raise ToolError(script_run.stop_message)
+            if script_error is not None:
+                outcome = type(script_error).__name__
+                raise ToolError(f"The script failed:\n{script_error.display('traceback')}"[:MAX_OUTPUT_CHARS])
             execute_output: dict[str, Any] = {"result": script_return_value}
             if printed.output:
                 execute_output["printed"] = printed.output
-            output_json = compact_json(execute_output)
+            try:
+                output_json = compact_json(execute_output)
+            except (TypeError, ValueError):
+                outcome = "not_json"
+                raise ToolError(
+                    "The script returned a value that is not JSON: use text or number keys and finite numbers."
+                ) from None
             output_chars = len(output_json)
             if output_chars > MAX_OUTPUT_CHARS:
                 outcome = "output_too_large"
@@ -316,13 +339,6 @@ def build_server(
                 )
             outcome = "ok"
             return tool_result_from_json(output_json)
-        except (pydantic_monty.MontySyntaxError, pydantic_monty.MontyRuntimeError) as error:
-            outcome = "garmin_stopped" if script_run.stop_message else type(error).__name__
-            message = script_run.stop_message or f"The script failed:\n{error.display('traceback')}"
-            raise ToolError(message[:MAX_OUTPUT_CHARS]) from None
-        except TimeoutError:
-            outcome = "timeout"
-            raise ToolError(f"The script ran longer than {EXECUTE_TIMEOUT_SECONDS:.0f} s and was stopped.") from None
         finally:
             log_tool_call(
                 "execute",

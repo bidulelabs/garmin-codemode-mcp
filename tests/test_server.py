@@ -7,7 +7,13 @@ import pytest
 from mcp import Client
 
 from garmin_codemode_mcp import server as server_module
-from garmin_codemode_mcp.server import ALLOW_WRITES_ENV_VAR, SERVER_INSTRUCTIONS, build_server, writes_allowed
+from garmin_codemode_mcp.server import (
+    ALLOW_WRITES_ENV_VAR,
+    SERVER_INSTRUCTIONS,
+    build_server,
+    result_shape,
+    writes_allowed,
+)
 
 MAX_TOOLS_LIST_CHARS = 6_000
 
@@ -302,3 +308,71 @@ async def test_failed_execute_logs_the_same_fields_as_a_successful_one(make_clie
         assert "code_chars=" in line
         assert "output_chars=" in line
         assert "get_activity" not in line
+
+
+@pytest.mark.parametrize("code", ["return {(2026, 49): 3}", 'return float("nan")'])
+async def test_value_that_is_not_json_is_refused(make_client, code):
+    async with make_client() as client:
+        result = await run_script(client, code)
+    assert result.is_error
+    assert "not JSON" in result.content[0].text
+
+
+@pytest.mark.parametrize(
+    ("code", "expected_outcome", "patched_constant"),
+    [
+        ('await get_sleep_data("2026-12-01")', "garmin_stopped", None),
+        ('await get_stats("2026-12-01")', "timeout", ("EXECUTE_TIMEOUT_SECONDS", 0.5)),
+        ('return "x" * 200', "output_too_large", ("MAX_OUTPUT_CHARS", 100)),
+        ("return {(1, 2): 3}", "not_json", None),
+        ("def (", "MontySyntaxError", None),
+    ],
+)
+async def test_each_failed_execute_logs_its_outcome(
+    make_client, caplog, monkeypatch, code, expected_outcome, patched_constant
+):
+    if patched_constant:
+        monkeypatch.setattr(server_module, *patched_constant)
+    caplog.set_level(logging.INFO, logger="garmin_codemode_mcp")
+    async with make_client() as client:
+        result = await run_script(client, code)
+    assert result.is_error
+    [line] = [r.getMessage() for r in caplog.records if r.name == "garmin_codemode_mcp"]
+    assert f"outcome={expected_outcome} " in line
+    assert "code_chars=" in line
+    assert "garmin_calls=" in line
+
+
+async def test_search_returns_at_most_the_limit(make_client):
+    async with make_client() as client:
+        lines = (await client.call_tool("search", {"query": "activity"})).structured_content["methods"]
+    assert len(lines) == server_module.SEARCH_RESULT_LIMIT
+
+
+async def test_describe_lists_a_repeated_name_once(make_client):
+    async with make_client() as client:
+        described = (await client.call_tool("describe", {"names": ["get_hrv_data", "get_hrv_data"]})).structured_content
+    assert [method["name"] for method in described["methods"]] == ["get_hrv_data"]
+
+
+def test_long_shape_is_cut():
+    recorded = {"shapes": {"get_devices": "{" + "capable: bool, " * 1000 + "}"}, "not_recorded": {}}
+    shape = result_shape("get_devices", recorded)
+    assert len(shape) < server_module.MAX_DESCRIBED_SHAPE_CHARS + 100
+    assert shape.endswith("return the keys you need from one result)")
+
+
+def test_short_shape_is_kept_whole():
+    recorded = {"shapes": {"get_hrv_data": "{hrvSummary: {lastNightAvg: int}}"}, "not_recorded": {}}
+    assert result_shape("get_hrv_data", recorded) == "{hrvSummary: {lastNightAvg: int}}"
+
+
+def test_shape_not_recorded_gives_the_reason():
+    recorded = {"shapes": {}, "not_recorded": {"get_ecg": "no sample value for ecg_id"}}
+    assert result_shape("get_ecg", recorded).startswith("not recorded (no sample value for ecg_id)")
+
+
+def test_method_newer_than_the_recording_says_so():
+    assert result_shape("get_new_metric", {"shapes": {}, "not_recorded": {}}).startswith(
+        "not recorded (not recorded for this garminconnect version)"
+    )

@@ -149,20 +149,23 @@ def _arguments_for_method(name: str, samples: dict[str, Any]) -> dict[str, Any]:
     return arguments
 
 
-def _write_shapes_file(path: Path, shapes: dict[str, str], missing: dict[str, str]) -> None:
+def _write_shapes_file(path: Path, shapes: dict[str, str], not_recorded: dict[str, str]) -> None:
     shapes_file_content = {
         "format_version": SHAPES_FORMAT_VERSION,
         "garminconnect_version": metadata.version("garminconnect"),
         "shapes": dict(sorted(shapes.items())),
-        "not_recorded": dict(sorted(missing.items())),
+        "not_recorded": dict(sorted(not_recorded.items())),
     }
     path.write_text(json.dumps(shapes_file_content, indent=1, ensure_ascii=False) + "\n")
 
 
 def record_shapes(path: Path) -> None:
-    previous = json.loads(path.read_text()) if path.exists() else {"shapes": {}}
-    shapes: dict[str, str] = previous["shapes"]
-    missing: dict[str, str] = {}
+    previous = json.loads(path.read_text()) if path.exists() else None
+    same_library_version = previous is not None and previous["garminconnect_version"] == metadata.version(
+        "garminconnect"
+    )
+    shapes: dict[str, str] = previous["shapes"] if same_library_version else {}
+    not_recorded: dict[str, str] = {}
     garmin = connect_with_saved_tokens()
     samples = sample_values_by_parameter_name(garmin)
     read_methods = sorted(name for name, method in garmin_methods_by_name().items() if method.access is Access.READ)
@@ -173,7 +176,7 @@ def record_shapes(path: Path) -> None:
         arguments = _arguments_for_method(name, samples)
         parameters_without_sample = [parameter for parameter, value in arguments.items() if value is None]
         if parameters_without_sample:
-            missing[name] = f"no sample value for {', '.join(parameters_without_sample)}"
+            not_recorded[name] = f"no sample value for {', '.join(parameters_without_sample)}"
             continue
         try:
             shapes[name] = render_shape(shape_of(getattr(garmin, name)(**arguments)))
@@ -181,7 +184,7 @@ def record_shapes(path: Path) -> None:
             _write_shapes_file(
                 path,
                 shapes,
-                missing | {n: "not recorded yet" for n in read_methods if n not in shapes},
+                not_recorded | {n: "not recorded yet" for n in read_methods if n not in shapes},
             )
             sys.exit(f"Garmin rate limit reached at {name}: run again later to resume.")
         except (
@@ -189,11 +192,11 @@ def record_shapes(path: Path) -> None:
             GarminConnectAuthenticationError,
             ValueError,
         ) as error:
-            missing[name] = f"call failed with {type(error).__name__}"
-        print(name, "recorded" if name in shapes else missing[name], file=sys.stderr)
-        _write_shapes_file(path, shapes, missing)
+            not_recorded[name] = f"call failed with {type(error).__name__}"
+        print(name, "recorded" if name in shapes else not_recorded[name], file=sys.stderr)
+        _write_shapes_file(path, shapes, not_recorded)
         time.sleep(SECONDS_BETWEEN_RECORDED_CALLS)
-    _write_shapes_file(path, shapes, missing)
+    _write_shapes_file(path, shapes, not_recorded)
 
 
 def main() -> None:

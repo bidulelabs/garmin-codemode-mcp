@@ -422,3 +422,16 @@ async def test_expired_login_is_fixed_through_the_page_and_the_password_never_re
     output = capsys.readouterr()
     for text in (transcript, caplog.text, output.out, output.err):
         assert PASSWORD not in text
+
+
+def test_page_is_closed_before_the_logged_in_reply(page, opened_urls, monkeypatch):
+    close_now = page.close
+
+    def slow_close():
+        time.sleep(0.3)
+        close_now()
+
+    monkeypatch.setattr(page, "close", slow_close)
+    first_url = page.open()
+    log_in(first_url)
+    assert page.open() != first_url

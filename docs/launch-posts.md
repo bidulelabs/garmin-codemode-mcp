@@ -2,9 +2,21 @@
 
 Numbers come from the Benchmarks section of the README (December 2026, one account, Sonnet 5.5, 3 runs per question). Do not reuse the prototype numbers (19 to 58 percent lower cost): those were early trials. Per question, the cost is 23 to 71 % lower than Taxuspt/garmin_mcp: 43 % on weekly volume, 23 % on HRV and sleep, 47 % on work laps, 71 % on cardiac drift. Without a model, 4.0 to 10.8 times fewer tokens are read on the first three questions. A cost difference under about 15 % is noise with 3 runs.
 
-Claims that are true today and can be used as they are: three tools (`search`, `describe`, `execute`); the three tool definitions weigh about 4,700 characters whatever the number of Garmin methods (303 readable today); a script runs in a Monty sandbox with no file system, no network and no environment variables; read-only by default, writes behind `GARMIN_CODEMODE_ALLOW_WRITES=1`; at most 100 Garmin calls, 120 seconds in total (60 seconds of script computing) and 20,000 characters of output per `execute`; after a Garmin rate limit, other executes are refused for 60 seconds; MIT license; not affiliated with Garmin.
+Claims that are true today (version 0.1.1) and can be used as they are: three tools (`search`, `describe`, `execute`); the three tool definitions weigh about 4,700 characters (about 1,200 tokens, against 42,185 for Taxuspt/garmin_mcp: 36 times lighter to load) whatever the number of Garmin methods (303 readable today); a script runs in a Monty sandbox with no file system, no network and no environment variables; read-only by default, writes behind `GARMIN_CODEMODE_ALLOW_WRITES=1`; at most 100 Garmin calls, 120 seconds in total (60 seconds of script computing) and 20,000 characters of output per `execute`; after a Garmin rate limit, other executes are refused for 60 seconds; the Garmin login happens in a page the server opens on 127.0.0.1, and its address never reaches the model; in read-only mode, a read method is exposed only once its result shape has been recorded and reviewed; on PyPI, on the official MCP Registry, and as a `.mcpb` bundle for Claude Desktop; Glama tool quality score A, 4.7 out of 5; MIT license; not affiliated with Garmin.
+
+Do not claim yet: the awesome-mcp-servers listing (PR open, not merged), any user count or star count.
 
 Rules to respect on every venue: say the project is free and open source, say it is not affiliated with Garmin, never ask anyone for votes, answer every comment.
+
+## Order
+
+One venue per day, so each one gets answers in its first hours:
+
+1. python-garminconnect Discussions: the friendliest audience, and its feedback catches mistakes before the bigger venues.
+2. r/mcp.
+3. r/ClaudeAI.
+4. Show HN, on a weekday morning US Eastern time (afternoon in France). Stay available for the first three hours.
+5. r/Garmin, only once the moderators said yes.
 
 ## Show HN (outline, write the real text yourself)
 
@@ -20,7 +32,7 @@ Link: `https://github.com/bidulelabs/garmin-codemode-mcp`
 First comment, in this order:
 
 1. What it is: an MCP server for Garmin Connect with three tools. The model finds methods of the garminconnect library, reads their documentation, then writes one Python script that runs in a sandbox. Only the script's answer comes back.
-2. Why: a question like "cardiac drift of my last long run" needs 1,600 heart rate points. With one tool per endpoint, the raw data goes through the model's context. Here the script reads the points and returns two numbers.
+2. Why: a question like "cardiac drift of my last long run" needs thousands of heart rate points (6,000 per-second points on the run of the benchmark). With one tool per endpoint, the raw data goes through the model's context. Here the script reads the points and returns two numbers.
 3. What is measured: 4 questions on Sonnet 5.5, 23 to 71 % lower cost per question than the per-endpoint server, same answer on 3 of them (the fourth picks the same run but measures the drift differently: per-second points against 1 km laps). Method and numbers: https://github.com/bidulelabs/garmin-codemode-mcp/blob/main/docs/benchmarks.md
 4. What it does not do: read-only by default because the client cannot show which Garmin method a script calls. It needs uv; the Garmin login happens once, in a page the server opens in your browser on 127.0.0.1. Text written by other people in Garmin data (activity names, notes) can reach the model, so a prompt injection is possible.
 5. Install: `uvx garmin-codemode-mcp`. Credits: python-garminconnect and Monty.
@@ -42,7 +54,7 @@ Example: "cardiac drift of my last long run" becomes one script that reads the h
 
 On 4 questions with Sonnet 5.5 it cost 23 to 71 % less per question than Taxuspt/garmin_mcp, with the same answer on 3 of them (the fourth picks the same run but measures the drift differently: per-second points against 1 km laps). Method and numbers: https://github.com/bidulelabs/garmin-codemode-mcp/blob/main/docs/benchmarks.md
 
-Free, MIT, read-only by default, not affiliated with Garmin. The README has install steps for Claude Code, Claude Desktop, Cursor, VS Code and Codex. Install is `uvx garmin-codemode-mcp` after a one-time terminal login, details in the README.
+Free, MIT, read-only by default, not affiliated with Garmin. The README has install steps for Claude Code, Claude Desktop, Cursor, VS Code and Codex. Install is `uvx garmin-codemode-mcp`, or the `.mcpb` file of the latest release for Claude Desktop. The first time, the server opens a Garmin login page in your browser: you type your password there, never in the chat.
 
 Repo: https://github.com/bidulelabs/garmin-codemode-mcp
 
@@ -56,16 +68,17 @@ Title: Garmin Connect MCP in code mode: 3 tools, the model writes the script, on
 
 Body:
 
-Code mode applied to Garmin Connect. Instead of 100+ tools (one per endpoint), the server exposes `search`, `describe` and `execute`. `execute` runs a Python script in a pydantic-monty sandbox where every garminconnect method is an async function. Tool definitions stay around 4,700 characters whatever the number of methods (303 readable).
+Code mode applied to Garmin Connect. Instead of 100+ tools (one per endpoint), the server exposes `search`, `describe` and `execute`. `execute` runs a Python script in a pydantic-monty sandbox where every garminconnect method is an async function. Tool definitions stay around 4,700 characters (about 1,200 tokens, against 42,185 for the per-endpoint server) whatever the number of methods (303 readable).
 
 Details that may interest this sub:
 
-- Read-only by default. A method counts as a read when its name starts with `get_`, `count_`, `search_`, `calculate_`, `lookup_` or `has_` and its source, followed through the methods it calls, sends no POST, PUT, PATCH or DELETE. Anything else counts as a write, including methods added by a new garminconnect version.
+- Read-only by default. A method counts as a read when its name starts with `get_`, `count_`, `search_`, `calculate_`, `lookup_` or `has_` and its source, followed through the methods it calls, sends no POST, PUT, PATCH or DELETE. Anything else counts as a write. In read-only mode a read method must also have a recorded result shape, so a method added by a new garminconnect version stays hidden until someone records and reviews it.
 - Limits per `execute`: 100 Garmin calls, one at a time and 0.25 s apart, 120 s in total with at most 60 s of script computing, 20,000 characters of output, 256 MB. After a rate limit, other executes are refused for 60 s.
 - `describe` shows result shapes (keys and types, no values) recorded once on a real account and shipped with the package.
+- Login: when the tokens are missing, `execute` opens a page on 127.0.0.1 with a one-time key and tells the model it did, without the address. The password goes from that page to Garmin only.
 - Benchmark against Taxuspt/garmin_mcp: 4.0 to 10.8 times fewer tokens read without a model, 23 to 71 % lower cost per question with Sonnet 5.5, 3 runs each: https://github.com/bidulelabs/garmin-codemode-mcp/blob/main/docs/benchmarks.md
 
-Install: `uvx garmin-codemode-mcp`. Also on the official MCP Registry as `io.github.bidulelabs/garmin-codemode`. Feedback on the read/write classification is very welcome.
+Install: `uvx garmin-codemode-mcp`. Also on the official MCP Registry as `io.github.bidulelabs/garmin-codemode`, and on Glama (tool quality A, 4.7/5). Feedback on the read/write classification is very welcome.
 
 https://github.com/bidulelabs/garmin-codemode-mcp
 

@@ -1,0 +1,22 @@
+{
+  "name": "garmin-codemode",
+  "displayName": "Garmin Connect (code mode)",
+  "version": "0.1.0",
+  "description": "Garmin Connect in code mode: the model writes a Python script, only its answer reaches the context",
+  "author": {
+    "name": "Bidule Labs"
+  },
+  "homepage": "https://github.com/bidulelabs/garmin-codemode-mcp",
+  "repository": "https://github.com/bidulelabs/garmin-codemode-mcp",
+  "documentationUrl": "https://github.com/bidulelabs/garmin-codemode-mcp#readme",
+  "supportUrl": "https://github.com/bidulelabs/garmin-codemode-mcp/issues",
+  "license": "MIT",
+  "keywords": [
+    "garmin",
+    "garmin-connect",
+    "mcp",
+    "code-mode",
+    "running",
+    "health"
+  ]
+}

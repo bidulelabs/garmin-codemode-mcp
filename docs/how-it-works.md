@@ -1,0 +1,87 @@
+# How it works
+
+Instead of one tool per endpoint, the model gets three tools and writes a short Python script
+against the [garminconnect](https://github.com/cyberjunky/python-garminconnect) library. The
+script runs in a sandbox, and only what it returns reaches the model's context.
+
+| Tool | What it does |
+|---|---|
+| `search` | Finds garminconnect methods for a few keywords. One line each: name, parameters, return type, summary. |
+| `describe` | Full documentation of named methods, with the recorded shape of their result (keys and types, no values). |
+| `execute` | Runs a Python script in a [Monty](https://github.com/pydantic/monty) sandbox. Each method is an async function of the same name. |
+
+```python
+import statistics
+
+runs = await get_activities_by_date("2026-10-01", "2026-12-08", "running")
+longest = max(runs, key=lambda run: run["duration"])
+rows = parse_activity_detail_metrics(await get_activity_details(longest["activityId"]))
+heart_rates = [row["directHeartRate"] for row in rows if row.get("directHeartRate")]
+return {"date": longest["startTimeLocal"][:10], "avg_hr": round(statistics.mean(heart_rates))}
+```
+
+The three tool definitions weigh about 3,400 characters, whatever the number of Garmin methods
+(303 readable today).
+
+## Configuration
+
+| Variable | Effect |
+|---|---|
+| `GARMINTOKENS` | Token directory, or the token JSON itself. Default: `~/.garminconnect`. |
+| `GARMIN_CODEMODE_ALLOW_WRITES=1` | Also expose write methods (edit or delete activities, upload workouts). Off by default. |
+
+The token directory is the same as garminconnect and garmin_mcp, so an existing login works as is.
+
+## Logging in
+
+The server only logs in through a login page, and only when the tokens are missing or expired:
+`execute` then gives the assistant the address of a new page, which opens in your browser at
+`http://127.0.0.1:<port>/login/<one-time key>`, served by the server on your own computer. Type your
+Garmin email and password there, and the MFA code if your account has one. The page sends them to
+Garmin only, and the server saves the tokens. Then tell the assistant you are logged in, and it retries.
+
+The page only answers on `127.0.0.1`, only with its random key in the address, and closes after a
+successful login or after 10 minutes. The key reaches the assistant (it is in the message that sends you
+to the page), but it is worth nothing once the page is closed.
+
+If `GARMINTOKENS` holds the tokens themselves rather than a directory, there is no login page: replace the
+tokens, or unset it. To switch to another Garmin account, delete the token directory and ask a Garmin
+question again. If you prefer a terminal, or have no browser, log in once with:
+
+```bash
+uvx --from garmin-codemode-mcp garmin-codemode-mcp-login
+```
+
+## Limits per `execute`
+
+| Limit | Value |
+|---|---|
+| Garmin calls | 100, one at a time, at least 0.25 s apart (also inside `asyncio.gather`) |
+| Duration | 120 s in all, Garmin calls included; 60 s of script computing |
+| Output | 20,000 characters |
+| Sandbox memory | 256 MB |
+| `parse_activity_detail_metrics` | 2,000,000 values per call |
+
+After a Garmin rate limit, every later Garmin call of the script fails and `execute` returns
+the rate limit error, even if the script caught it. For the next 60 s, other `execute` runs
+get the same error without calling Garmin. When `execute` ends (timeout included), its
+Garmin calls still waiting are refused; a call already sent may still complete. The sandbox has no
+file system, network or environment variables.
+
+## Result shapes
+
+`describe` shows the shape of each read method's result, recorded once on a real account and
+shipped in `src/garmin_codemode_mcp/shapes.json`. Shapes hold keys and types only: dates and
+ids used as keys become `<key>`, and tests check that no value is left. Methods that could not
+be recorded (no sample id, endpoint not available for the account) say so. Shapes longer than
+4,000 characters are cut in `describe`.
+
+After a garminconnect upgrade, record them again on your own account, then read the diff
+before committing it:
+
+```bash
+uv run python -m garmin_codemode_mcp.shapes
+```
+
+The recording makes about 300 read calls, 0.6 s apart. If Garmin rate-limits it, run it again:
+it keeps the shapes already recorded for the same garminconnect version.

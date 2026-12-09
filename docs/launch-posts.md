@@ -1,0 +1,98 @@
+# Launch posts (drafts)
+
+Numbers come from the Benchmarks section of the README (December 2026, one account, Sonnet 5.5, 3 runs per question). Do not reuse the prototype numbers (19 to 58 percent lower cost): those were early trials. Per question, the cost is 23 to 71 % lower than Taxuspt/garmin_mcp: 43 % on weekly volume, 23 % on HRV and sleep, 47 % on work laps, 71 % on cardiac drift. Without a model, 4.0 to 10.8 times fewer tokens are read on the first three questions. A cost difference under about 15 % is noise with 3 runs.
+
+Claims that are true today and can be used as they are: three tools (`search`, `describe`, `execute`); the three tool definitions weigh about 3,400 characters whatever the number of Garmin methods (303 readable today); a script runs in a Monty sandbox with no file system, no network and no environment variables; read-only by default, writes behind `GARMIN_CODEMODE_ALLOW_WRITES=1`; at most 100 Garmin calls, 120 seconds in total (60 seconds of script computing) and 20,000 characters of output per `execute`; after a Garmin rate limit, other executes are refused for 60 seconds; MIT license; not affiliated with Garmin.
+
+Rules to respect on every venue: say the project is free and open source, say it is not affiliated with Garmin, never ask anyone for votes, answer every comment.
+
+## Show HN (outline, write the real text yourself)
+
+Hacker News asks for posts and comments written by hand, not generated or reworded by a model. This is a skeleton of what to say, to rewrite in your own words.
+
+Title (pick one, no hype, no uppercase):
+
+- Show HN: Garmin Connect MCP server in code mode, 23 to 71 % cheaper per question
+- Show HN: An MCP server where the model writes a script instead of calling 100+ tools
+
+Link: `https://github.com/bidulelabs/garmin-codemode-mcp`
+
+First comment, in this order:
+
+1. What it is: an MCP server for Garmin Connect with three tools. The model finds methods of the garminconnect library, reads their documentation, then writes one Python script that runs in a sandbox. Only the script's answer comes back.
+2. Why: a question like "cardiac drift of my last long run" needs 1,600 heart rate points. With one tool per endpoint, the raw data goes through the model's context. Here the script reads the points and returns two numbers.
+3. What is measured: 4 questions on Sonnet 5.5, 23 to 71 % lower cost per question than the per-endpoint server, same answer on 3 of them (the fourth picks the same run but measures the drift differently: per-second points against 1 km laps). Method and numbers: https://github.com/bidulelabs/garmin-codemode-mcp/blob/main/docs/benchmarks.md
+4. What it does not do: read-only by default because the client cannot show which Garmin method a script calls. It needs uv; the Garmin login happens once, in a page the server opens in your browser on 127.0.0.1. Text written by other people in Garmin data (activity names, notes) can reach the model, so a prompt injection is possible.
+5. Install: `uvx garmin-codemode-mcp`. Credits: python-garminconnect and Monty.
+6. Ask: tell me which questions about your own data it gets wrong.
+
+## r/ClaudeAI
+
+Check the sidebar for the current self-promotion rules and the flair first. Expect to need: free to try, how the project was built with Claude, no referral links.
+
+Title: I built a free Garmin Connect MCP server where Claude writes a script instead of calling 100+ tools
+
+Body:
+
+[One sentence of your own on why you built it.] Most Garmin MCP servers expose one tool per endpoint, so a question about a long run pulls thousands of heart rate points into the conversation.
+
+This server gives Claude three tools: `search` (find methods of the garminconnect library), `describe` (parameters and the recorded shape of the result), and `execute` (run a short Python script in a sandbox). The script fetches, computes and returns only the answer.
+
+Example: "cardiac drift of my last long run" becomes one script that reads the heart rate points and returns two numbers.
+
+On 4 questions with Sonnet 5.5 it cost 23 to 71 % less per question than Taxuspt/garmin_mcp, with the same answer on 3 of them (the fourth picks the same run but measures the drift differently: per-second points against 1 km laps). Method and numbers: https://github.com/bidulelabs/garmin-codemode-mcp/blob/main/docs/benchmarks.md
+
+Free, MIT, read-only by default, not affiliated with Garmin. The README has install steps for Claude Code, Claude Desktop, Cursor, VS Code and Codex. Install is `uvx garmin-codemode-mcp` after a one-time terminal login, details in the README.
+
+Repo: https://github.com/bidulelabs/garmin-codemode-mcp
+
+[Add how Claude helped build it, and one real prompt with its answer, if the flair asks for it.]
+
+## r/mcp
+
+Flair: Showcase. Mention that you wrote it.
+
+Title: Garmin Connect MCP in code mode: 3 tools, the model writes the script, only the answer reaches the context
+
+Body:
+
+Code mode applied to Garmin Connect. Instead of 100+ tools (one per endpoint), the server exposes `search`, `describe` and `execute`. `execute` runs a Python script in a pydantic-monty sandbox where every garminconnect method is an async function. Tool definitions stay around 3,400 characters whatever the number of methods (303 readable).
+
+Details that may interest this sub:
+
+- Read-only by default. A method counts as a read when its name starts with `get_`, `count_`, `search_`, `calculate_`, `lookup_` or `has_` and its source, followed through the methods it calls, sends no POST, PUT, PATCH or DELETE. Anything else counts as a write, including methods added by a new garminconnect version.
+- Limits per `execute`: 100 Garmin calls, one at a time and 0.25 s apart, 120 s in total with at most 60 s of script computing, 20,000 characters of output, 256 MB. After a rate limit, other executes are refused for 60 s.
+- `describe` shows result shapes (keys and types, no values) recorded once on a real account and shipped with the package.
+- Benchmark against Taxuspt/garmin_mcp: 4.0 to 10.8 times fewer tokens read without a model, 23 to 71 % lower cost per question with Sonnet 5.5, 3 runs each: https://github.com/bidulelabs/garmin-codemode-mcp/blob/main/docs/benchmarks.md
+
+Install: `uvx garmin-codemode-mcp`. Also on the official MCP Registry as `io.github.bidulelabs/garmin-codemode`. Feedback on the read/write classification is very welcome.
+
+https://github.com/bidulelabs/garmin-codemode-mcp
+
+## python-garminconnect Discussions (Show and tell)
+
+Title: garmin-codemode-mcp: an MCP server that lets the model write a script against garminconnect
+
+Body:
+
+Thanks for python-garminconnect, this project is built entirely on it.
+
+garmin-codemode-mcp is an MCP server that exposes three tools: `search` and `describe` read the library's methods and docstrings, and `execute` runs a short Python script in a sandbox where each method is an async function. Only the script's return value goes back to the model, so questions that need a lot of data (weekly volume over twelve weeks, cardiac drift of a long run) cost a few numbers of context instead of megabytes of JSON.
+
+It is MIT, read-only by default, and reuses the token directory `~/.garminconnect`, so an existing login works as is. Install: `uvx garmin-codemode-mcp`.
+
+https://github.com/bidulelabs/garmin-codemode-mcp
+
+## r/Garmin (only after asking the moderators)
+
+Lead with a runner's question and its answer, not with the architecture.
+
+Title: I can now ask an AI questions about my Garmin data and get the answer, not a wall of JSON
+
+Body:
+
+[One screenshot of a real question and answer, for example weekly running volume over twelve weeks or the cardiac drift of the last long run.]
+
+It is a free open source connector for AI assistants that support MCP (Claude, Cursor, VS Code, Codex). It reads your Garmin Connect data with your own account, and it cannot change anything by default. Your login tokens stay on your computer. Not affiliated with Garmin. Setup needs one command in a terminal (installing uv); the Garmin login then happens in your browser.
+
+https://github.com/bidulelabs/garmin-codemode-mcp

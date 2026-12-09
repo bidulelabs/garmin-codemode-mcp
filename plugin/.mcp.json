@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "garmin": {
+      "command": "uvx",
+      "args": [
+        "garmin-codemode-mcp==0.1.0"
+      ]
+    }
+  }
+}

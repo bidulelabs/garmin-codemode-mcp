@@ -15,4 +15,5 @@ uv lock --quiet
 edit_json server.json ".version = \"$version\" | .packages[0].version = \"$version\""
 edit_json plugin/.claude-plugin/plugin.json ".version = \"$version\""
 edit_json plugin/.mcp.json ".mcpServers.garmin.args = [\"garmin-codemode-mcp==$version\"]"
+edit_json gemini-extension.json ".version = \"$version\" | .mcpServers.garmin.args = [\"garmin-codemode-mcp==$version\"]"
 edit_json mcpb/manifest.json ".version = \"$version\" | .server.mcp_config.args = [\"garmin-codemode-mcp==$version\"]"

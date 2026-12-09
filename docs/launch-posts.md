@@ -132,7 +132,8 @@ The assistant does the math on your computer and only reads the result, so answe
 Questions it answers from your own Garmin Connect data:
 - Training: weekly volume, interval sessions compared, pace on the climbs of your last race, cardiac drift of a long run.
 - Health and recovery: sleep and HRV over the last weeks, resting heart rate trend, stress, VO2 max.
+- Workouts: create an interval session, schedule it and send it to your watch.
 
-It is a free open source connector for AI assistants that support MCP (Claude, Cursor, VS Code, Codex). It reads your Garmin Connect data with your own account, and it cannot change anything by default. Your login tokens stay on your computer. Not affiliated with Garmin. Setup needs one command in a terminal (installing uv); the Garmin login then happens in your browser.
+It is a free open source connector for AI assistants that support MCP (Claude, Cursor, VS Code, Codex). It reads your Garmin Connect data with your own account, and it can write your workouts to Garmin, with a confirmation before each run. Your login tokens stay on your computer. Not affiliated with Garmin. Setup needs one command in a terminal (installing uv); the Garmin login then happens in your browser.
 
 https://github.com/bidulelabs/garmin-codemode-mcp

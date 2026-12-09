@@ -27,8 +27,8 @@
 Ask a question about your training in plain words. The assistant writes a tiny program that
 runs on your computer, crunches your Garmin data, and reads back only the answer.
 
-Free, open source, and it cannot change anything in your Garmin account unless you switch
-that on. Not affiliated with Garmin.
+It can also create your workouts, put them in your calendar and send them to your watch, and
+your assistant asks before each run. Free, open source, not affiliated with Garmin.
 
 <p align="center">
   <img alt="Illustrative conversation: a question about weekly running volume, answered with a short sentence and a bar chart" src="https://raw.githubusercontent.com/bidulelabs/garmin-codemode-mcp/main/docs/assets/example.svg" width="760">

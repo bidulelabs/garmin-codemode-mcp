@@ -20,6 +20,7 @@
   <a href="https://pypi.org/project/garmin-codemode-mcp/"><img alt="Python" src="https://img.shields.io/pypi/pyversions/garmin-codemode-mcp"></a>
   <a href="https://github.com/bidulelabs/garmin-codemode-mcp/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <img alt="Read-only by default" src="https://img.shields.io/badge/Garmin_account-read--only_by_default-2ea44f">
+  <a href="https://glama.ai/mcp/servers/bidulelabs/garmin-codemode-mcp"><img alt="garmin-codemode-mcp MCP server on Glama" src="https://glama.ai/mcp/servers/bidulelabs/garmin-codemode-mcp/badges/score.svg"></a>
 </p>
 
 **garmin-codemode-mcp** connects your Garmin Connect account to AI assistants like Claude.

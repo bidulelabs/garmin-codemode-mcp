@@ -2,7 +2,22 @@
 
 État au 9 décembre 2026. Objectif : zéro dépense, un maximum de personnes qui connaissent et installent le serveur.
 
-Règle de lecture : tout ce qui demande un compte, un jeton, une publication ou une soumission est une étape de Nathan. Rien n'a été publié ni soumis : la branche est poussée et la PR est ouverte, c'est tout.
+Règle de lecture : tout ce qui demande un compte, un jeton, une publication ou une soumission est une étape de Nathan.
+
+## Où on en est (9 décembre 2026, soir)
+
+| Canal | État |
+|---|---|
+| PyPI | Fait : `garmin-codemode-mcp` 0.1.0 |
+| Registre MCP officiel | Fait : `io.github.bidulelabs/garmin-codemode` 0.1.0 |
+| Release GitHub et `.mcpb` | Fait : v0.1.0 |
+| Description et topics GitHub | Fait |
+| Icône du plugin et du `.mcpb` | Fait (PR #5), le `.mcpb` l'aura à la prochaine release |
+| Glama | Indexé tout seul : tools A, maintenance C. Réclamation de la fiche par Nathan à faire. Badge dans le README. |
+| awesome-mcp-servers | Entrée prête (action 4), PR à ouvrir sur le go de Nathan |
+| Annuaire Anthropic (plugin) | À soumettre par Nathan (action 3) |
+| mcp.so, Smithery | À soumettre par Nathan |
+| Lancement public | Après le test de sécurité en cours et ses correctifs |
 
 ## Constat de départ
 
@@ -91,7 +106,7 @@ Où il s'exécute (tableau officiel de support) : Claude Code et Cowork (session
 4. Cliquer "Validate", corriger tout ce qui est marqué "Blocks", valider de nouveau. Attendu : une mention "Runs a pinned npx or uvx package", qui met la version en attente d'un relecteur humain (ce n'est pas un rejet). Le README du plugin décrit tout ce que le plugin exécute et envoie, comme demandé par le scan de sécurité.
 5. Soumettre. Les versions suivantes sont reprises automatiquement depuis la branche suivie, avec un nouveau scan à chaque commit. Le champ `version` de `plugin/.claude-plugin/plugin.json` doit monter à chaque version : `set-version.sh` s'en charge.
 
-Points à décider par Nathan : facultativement `privacyPolicyUrl` dans `plugin.json` (non exigé par la liste de contrôle), et une icône (`icon` dans `plugin.json`, PNG dans `plugin/`). Aucun logo n'existe dans le dépôt.
+Point à décider par Nathan : facultativement `privacyPolicyUrl` dans `plugin.json` (non exigé par la liste de contrôle). L'icône est en place (`plugin/icon.png`).
 
 Sans attendre la revue, la marketplace du dépôt marche dès que la branche est poussée :
 
@@ -115,7 +130,7 @@ Glama :
 
 awesome-mcp-servers :
 
-1. Forker le dépôt, éditer `README.md`, ajouter dans la section "🏃 Sports" (où sont déjà plusieurs serveurs Garmin), en respectant l'ordre alphabétique :
+1. Forker le dépôt, éditer `README.md`, ajouter dans la section "🏃 Sports" (où sont déjà plusieurs serveurs Garmin), en respectant l'ordre alphabétique (entre `bartokulus/openfoot-mcp` et `cloudbet/sports-mcp-server` au 9 décembre) :
 
 ```markdown
 - [bidulelabs/garmin-codemode-mcp](https://github.com/bidulelabs/garmin-codemode-mcp) [![bidulelabs/garmin-codemode-mcp MCP server](https://glama.ai/mcp/servers/bidulelabs/garmin-codemode-mcp/badges/score.svg)](https://glama.ai/mcp/servers/bidulelabs/garmin-codemode-mcp) 🐍 🏠 🍎 🪟 🐧 - Garmin Connect in code mode: three tools, the model writes a Python script and only its answer reaches the context. Read-only by default.

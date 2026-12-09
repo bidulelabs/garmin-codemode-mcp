@@ -21,7 +21,7 @@ First comment, in this order:
 
 1. What it is: an MCP server for Garmin Connect with three tools. The model finds methods of the garminconnect library, reads their documentation, then writes one Python script that runs in a sandbox. Only the script's answer comes back.
 2. Why: a question like "cardiac drift of my last long run" needs 1,600 heart rate points. With one tool per endpoint, the raw data goes through the model's context. Here the script reads the points and returns two numbers.
-3. What is measured: 4 questions on Sonnet 5.5, 23 to 71 % lower cost per question than the per-endpoint server, same answer on 3 of them (the fourth picks the same run but measures the drift differently: per-second points against 1 km laps). Method and numbers: https://github.com/bidulelabs/garmin-codemode-mcp#benchmarks
+3. What is measured: 4 questions on Sonnet 5.5, 23 to 71 % lower cost per question than the per-endpoint server, same answer on 3 of them (the fourth picks the same run but measures the drift differently: per-second points against 1 km laps). Method and numbers: https://github.com/bidulelabs/garmin-codemode-mcp/blob/main/docs/benchmarks.md
 4. What it does not do: read-only by default because the client cannot show which Garmin method a script calls. Login is a one-time terminal command and needs uv. Text written by other people in Garmin data (activity names, notes) can reach the model, so a prompt injection is possible.
 5. Install: `uvx garmin-codemode-mcp`. Credits: python-garminconnect and Monty.
 6. Ask: tell me which questions about your own data it gets wrong.
@@ -40,7 +40,7 @@ This server gives Claude three tools: `search` (find methods of the garminconnec
 
 Example: "cardiac drift of my last long run" becomes one script that reads the heart rate points and returns two numbers.
 
-On 4 questions with Sonnet 5.5 it cost 23 to 71 % less per question than Taxuspt/garmin_mcp, with the same answer on 3 of them (the fourth picks the same run but measures the drift differently: per-second points against 1 km laps). Method and numbers: https://github.com/bidulelabs/garmin-codemode-mcp#benchmarks
+On 4 questions with Sonnet 5.5 it cost 23 to 71 % less per question than Taxuspt/garmin_mcp, with the same answer on 3 of them (the fourth picks the same run but measures the drift differently: per-second points against 1 km laps). Method and numbers: https://github.com/bidulelabs/garmin-codemode-mcp/blob/main/docs/benchmarks.md
 
 Free, MIT, read-only by default, not affiliated with Garmin. The README has install steps for Claude Code, Claude Desktop, Cursor, VS Code and Codex. Install is `uvx garmin-codemode-mcp` after a one-time terminal login, details in the README.
 
@@ -63,7 +63,7 @@ Details that may interest this sub:
 - Read-only by default. A method counts as a read when its name starts with `get_`, `count_`, `search_`, `calculate_`, `lookup_` or `has_` and its source, followed through the methods it calls, sends no POST, PUT, PATCH or DELETE. Anything else counts as a write, including methods added by a new garminconnect version.
 - Limits per `execute`: 100 Garmin calls, one at a time and 0.25 s apart, 120 s in total with at most 60 s of script computing, 20,000 characters of output, 256 MB. After a rate limit, other executes are refused for 60 s.
 - `describe` shows result shapes (keys and types, no values) recorded once on a real account and shipped with the package.
-- Benchmark against Taxuspt/garmin_mcp: 4.0 to 10.8 times fewer tokens read without a model, 23 to 71 % lower cost per question with Sonnet 5.5, 3 runs each: https://github.com/bidulelabs/garmin-codemode-mcp#benchmarks
+- Benchmark against Taxuspt/garmin_mcp: 4.0 to 10.8 times fewer tokens read without a model, 23 to 71 % lower cost per question with Sonnet 5.5, 3 runs each: https://github.com/bidulelabs/garmin-codemode-mcp/blob/main/docs/benchmarks.md
 
 Install: `uvx garmin-codemode-mcp`. Also on the official MCP Registry as `io.github.bidulelabs/garmin-codemode`. Feedback on the read/write classification is very welcome.
 

@@ -9,7 +9,9 @@ A method counts as a read when its name starts with `get_`, `count_`, `search_`,
 `calculate_`, `lookup_` or `has_`, and when its source code, followed through the garminconnect
 methods and functions it calls, sends no POST, PUT, PATCH or DELETE request. Every other method counts as a write,
 including methods a new garminconnect version adds. Raw requests (`connectapi`,
-`query_garmin_graphql`), file downloads and session methods are never exposed.
+`query_garmin_graphql`), file downloads and session methods are never exposed. In read-only mode,
+a read method also needs an entry in `shapes.json`, so one that a new garminconnect version adds
+stays hidden until its shape is recorded and reviewed.
 
 To review the classification yourself:
 
@@ -21,3 +23,7 @@ Garmin data contains text written by people (activity names, notes, shared cours
 can return that text to the model, so a prompt injection is possible. Read-only, the harm is
 limited to what the model then writes in the chat. With writes allowed, it could reach your
 account: keep writes off if your account receives text from others.
+
+With writes allowed, the methods that send a file (`upload_activity`, `upload_activity_image`, `import_course` and the like) read
+a file path given by the script, so a script can send any file the server can read to your
+Garmin account. One more reason to keep writes off unless you need them.

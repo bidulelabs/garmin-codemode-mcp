@@ -2,6 +2,7 @@ import asyncio
 import http.client
 import logging
 import re
+import socket
 import threading
 import time
 from typing import ClassVar
@@ -16,7 +17,13 @@ from garminconnect import (
 from mcp import Client
 
 from garmin_codemode_mcp import login
-from garmin_codemode_mcp.login_page import MAX_FORM_BYTES, LoginPage
+from garmin_codemode_mcp.login_page import (
+    MAX_FORM_BYTES,
+    REQUEST_TIMEOUT_SECONDS,
+    LoginAttempt,
+    LoginPage,
+    LoginRequestHandler,
+)
 from garmin_codemode_mcp.server import build_server
 
 PASSWORD = "hunter2-correct-horse"
@@ -103,9 +110,10 @@ def test_open_gives_a_one_time_url_on_loopback_and_opens_the_browser(page, opene
     assert opened_urls == [url]
 
 
-def test_open_again_while_the_page_is_open_gives_the_same_url_without_opening_another_tab(page, opened_urls):
-    assert page.open() == page.open()
-    assert len(opened_urls) == 1
+def test_open_again_while_the_page_is_open_opens_the_same_url_in_a_new_tab(page, opened_urls):
+    url = page.open()
+    assert page.open() == url
+    assert opened_urls == [url, url]
 
 
 def test_get_with_the_token_shows_the_login_form(page):
@@ -249,6 +257,31 @@ def test_form_without_a_length_is_refused(page):
     assert status == 404
 
 
+def test_form_with_a_non_ascii_digit_as_length_is_refused(page):
+    status, _ = request(page.open(), "POST", headers={"Content-Length": "\u00b2"}, body="")
+    assert status == 404
+    assert FakeLoginGarmin.instances == []
+
+
+def test_idle_connection_is_closed_after_the_request_timeout(page, monkeypatch):
+    assert LoginRequestHandler.timeout == REQUEST_TIMEOUT_SECONDS
+    monkeypatch.setattr(LoginRequestHandler, "timeout", 0.2)
+    parts = urlsplit(page.open())
+    with socket.create_connection((parts.hostname, parts.port), timeout=5) as idle_connection:
+        assert idle_connection.recv(1) == b""
+
+
+def test_second_mfa_code_sent_at_the_same_moment_is_refused_instead_of_blocking():
+    attempt = LoginAttempt()
+    attempt._waiting_for_mfa_code.set()
+    attempt._mfa_codes.put(MFA_CODE)
+    submitted = []
+    sender = threading.Thread(target=lambda: submitted.append(attempt.submit_mfa_code(MFA_CODE)), daemon=True)
+    sender.start()
+    sender.join(timeout=2)
+    assert submitted == [False]
+
+
 def test_mfa_code_is_asked_in_the_browser_then_login_completes(page):
     url = page.open()
     _, body = log_in(url, email=MFA_EMAIL)
@@ -373,11 +406,10 @@ async def test_expired_login_is_fixed_through_the_page_and_the_password_never_re
     try:
         async with Client(build_server(connect=connect, open_login_page=page.open)) as client:
             first = await client.call_tool("execute", {"code": 'await get_hrv_data("2026-12-01")'})
-            login_url = re.search(r"http://127\.0\.0\.1:\d+/login/[\w-]+", text_of(first))
             assert first.is_error
-            assert login_url is not None
-            assert opened_urls == [login_url.group()]
-            _, body = await asyncio.to_thread(log_in, login_url.group(), EMAIL, PASSWORD)
+            assert len(opened_urls) == 1
+            assert opened_urls[0] not in text_of(first)
+            _, body = await asyncio.to_thread(log_in, opened_urls[0], EMAIL, PASSWORD)
             assert "Logged in" in body
             second = await client.call_tool(
                 "execute", {"code": 'return (await get_hrv_data("2026-12-01"))["hrvSummary"]'}

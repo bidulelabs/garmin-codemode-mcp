@@ -1,0 +1,38 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.bidulelabs/garmin-codemode",
+  "title": "Garmin Connect (code mode)",
+  "description": "Garmin Connect in code mode: the model writes a Python script, only its answer reaches the context",
+  "repository": {
+    "url": "https://github.com/bidulelabs/garmin-codemode-mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "garmin-codemode-mcp",
+      "version": "0.1.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "GARMINTOKENS",
+          "description": "Token directory, or the token JSON itself. Default: ~/.garminconnect",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": true
+        },
+        {
+          "name": "GARMIN_CODEMODE_ALLOW_WRITES",
+          "description": "Set to 1 to also expose write methods (edit or delete activities, upload workouts). Off by default.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}

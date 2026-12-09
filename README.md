@@ -1,5 +1,11 @@
 # garmin-codemode-mcp
 
+[![PyPI](https://img.shields.io/pypi/v/garmin-codemode-mcp)](https://pypi.org/project/garmin-codemode-mcp/)
+[![Python](https://img.shields.io/pypi/pyversions/garmin-codemode-mcp)](https://pypi.org/project/garmin-codemode-mcp/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+<!-- mcp-name: io.github.bidulelabs/garmin-codemode -->
+
 An MCP server for Garmin Connect in code mode. Instead of one tool per endpoint, the model
 gets three tools and writes a short Python script against the
 [garminconnect](https://github.com/cyberjunky/python-garminconnect) library. The script runs
@@ -51,13 +57,13 @@ to the page), but it is worth nothing once the page is closed.
 If you prefer a terminal, or have no browser, log in once with:
 
 ```bash
-uvx --from git+https://github.com/bidulelabs/garmin-codemode-mcp garmin-codemode-mcp-login
+uvx --from garmin-codemode-mcp garmin-codemode-mcp-login
 ```
 
 Claude Code:
 
 ```bash
-claude mcp add garmin -- uvx --from git+https://github.com/bidulelabs/garmin-codemode-mcp garmin-codemode-mcp
+claude mcp add garmin -- uvx garmin-codemode-mcp
 ```
 
 Claude Desktop (`claude_desktop_config.json`):
@@ -67,11 +73,29 @@ Claude Desktop (`claude_desktop_config.json`):
   "mcpServers": {
     "garmin": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/bidulelabs/garmin-codemode-mcp", "garmin-codemode-mcp"]
+      "args": ["garmin-codemode-mcp"]
     }
   }
 }
 ```
+
+Claude Desktop also installs the `.mcpb` file attached to each [release](https://github.com/bidulelabs/garmin-codemode-mcp/releases): open it, then log in once as above.
+
+Claude Code can also install it as a plugin, which only adds the server (log in once as above):
+
+```
+/plugin install garmin-codemode --marketplace bidulelabs/garmin-codemode-mcp
+```
+
+Other clients:
+
+| Client | Install |
+|---|---|
+| Cursor | [One-click install](cursor://anysphere.cursor-deeplink/mcp/install?name=garmin&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyJnYXJtaW4tY29kZW1vZGUtbWNwIl19) |
+| VS Code | [One-click install](vscode:mcp/install?%7B%22name%22%3A%22garmin%22%2C%22type%22%3A%22stdio%22%2C%22command%22%3A%22uvx%22%2C%22args%22%3A%5B%22garmin-codemode-mcp%22%5D%7D) |
+| Codex | `codex mcp add garmin -- uvx garmin-codemode-mcp` |
+
+To run the latest commit instead of the last release, replace `garmin-codemode-mcp` by `--from git+https://github.com/bidulelabs/garmin-codemode-mcp garmin-codemode-mcp` in these commands.
 
 | Variable | Effect |
 |---|---|

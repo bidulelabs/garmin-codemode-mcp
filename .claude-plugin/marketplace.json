@@ -1,0 +1,12 @@
+{
+  "name": "bidulelabs",
+  "description": "Plugins by Bidule Labs",
+  "owner": { "name": "Bidule Labs" },
+  "plugins": [
+    {
+      "name": "garmin-codemode",
+      "source": "./plugin",
+      "description": "Garmin Connect in code mode: the model writes a Python script, only its answer reaches the context"
+    }
+  ]
+}

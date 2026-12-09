@@ -35,14 +35,14 @@ The token directory is the same as garminconnect and garmin_mcp, so an existing 
 ## Logging in
 
 The server only logs in through a login page, and only when the tokens are missing or expired:
-`execute` then gives the assistant the address of a new page, which opens in your browser at
-`http://127.0.0.1:<port>/login/<one-time key>`, served by the server on your own computer. Type your
+`execute` then opens a page in your browser at `http://127.0.0.1:<port>/login/<one-time key>`, served by
+the server on your own computer, and tells the assistant it did, without the address. Each new attempt
+opens the same page in a new tab, so a tab closed by mistake comes back. Type your
 Garmin email and password there, and the MFA code if your account has one. The page sends them to
 Garmin only, and the server saves the tokens. Then tell the assistant you are logged in, and it retries.
 
 The page only answers on `127.0.0.1`, only with its random key in the address, and closes after a
-successful login or after 10 minutes. The key reaches the assistant (it is in the message that sends you
-to the page), but it is worth nothing once the page is closed.
+successful login or after 10 minutes. A connection that sends nothing is dropped after 10 seconds.
 
 If `GARMINTOKENS` holds the tokens themselves rather than a directory, there is no login page: replace the
 tokens, or unset it. To switch to another Garmin account, delete the token directory and ask a Garmin
@@ -76,8 +76,10 @@ ids used as keys become `<key>`, and tests check that no value is left. Methods 
 be recorded (no sample id, endpoint not available for the account) say so. Shapes longer than
 4,000 characters are cut in `describe`.
 
-After a garminconnect upgrade, record them again on your own account, then read the diff
-before committing it:
+In read-only mode, a read method with no entry in `shapes.json` stays hidden: the methods a new
+garminconnect version adds appear only once someone has recorded and reviewed them. After a
+garminconnect upgrade, record them again on your own account, then read the diff before
+committing it:
 
 ```bash
 uv run python -m garmin_codemode_mcp.shapes

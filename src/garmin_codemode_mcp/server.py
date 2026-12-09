@@ -97,9 +97,14 @@ def writes_allowed() -> bool:
     return os.environ.get(ALLOW_WRITES_ENV_VAR) == "1"
 
 
-def exposed_methods(allow_writes: bool) -> dict[str, GarminMethod]:
-    exposed_access = {Access.READ, Access.WRITE} if allow_writes else {Access.READ}
-    return {name: method for name, method in garmin_methods_by_name().items() if method.access in exposed_access}
+def exposed_methods(allow_writes: bool, recorded_shapes: dict[str, Any]) -> dict[str, GarminMethod]:
+    reviewed_read_names = recorded_shapes["shapes"].keys() | recorded_shapes["not_recorded"].keys()
+    return {
+        name: method
+        for name, method in garmin_methods_by_name().items()
+        if (method.access is Access.READ and (allow_writes or name in reviewed_read_names))
+        or (method.access is Access.WRITE and allow_writes)
+    }
 
 
 def _word_starts(text: str) -> set[str]:
@@ -194,11 +199,11 @@ class GarminGateway:
     async def _login_instructions(self) -> str:
         if token_store_holds_inline_tokens():
             return f"Garmin login expired. {INLINE_TOKENS_MESSAGE}"
-        login_url = await asyncio.to_thread(self._open_login_page)
+        await asyncio.to_thread(self._open_login_page)
         return (
-            f"Garmin login missing or expired. A login page should have opened in the user's browser: {login_url} "
-            "The user types the Garmin email, password and MFA code there, and you never see them. "
-            "Never ask for the password in the chat. Retry once the user says they are logged in. "
+            "Garmin login missing or expired. A login page opened in the user's browser, in a new tab each time "
+            "this error comes back. The user types the Garmin email, password and MFA code there, and you never see "
+            "them. Never ask for the password in the chat. Retry once the user says they are logged in. "
             f"Without a browser, the user can run `{LOGIN_COMMAND}` in a terminal instead."
         )
 
@@ -254,8 +259,8 @@ def build_server(
     allow_writes: bool = False,
     open_login_page: Callable[[], str] | None = None,
 ) -> MCPServer:
-    methods = exposed_methods(allow_writes)
     recorded_shapes = load_recorded_shapes()
+    methods = exposed_methods(allow_writes, recorded_shapes)
     gateway = GarminGateway(connect, open_login_page or LoginPage().open)
     sandbox_limits: pydantic_monty.ResourceLimits = {
         "max_feed_duration_secs": SANDBOX_COMPUTE_SECONDS,

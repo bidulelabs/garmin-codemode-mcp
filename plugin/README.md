@@ -26,6 +26,6 @@ Ask a Garmin question. The first time, and whenever the login expires, a login p
 
 To log in from a terminal instead: `uvx --from garmin-codemode-mcp garmin-codemode-mcp-login`.
 
-## Read only by default
+## Writes, and how to turn them off
 
-Only methods that read data are exposed. Setting `GARMIN_CODEMODE_ALLOW_WRITES=1` in the environment of the server also exposes methods that edit or delete activities and upload workouts, and then Claude asks before each run.
+Read and write methods are exposed: Claude can create workouts, schedule them and send them to your watch, and it asks before each run. Setting `GARMIN_CODEMODE_ALLOW_WRITES=0` in the environment of the server hides the write methods.

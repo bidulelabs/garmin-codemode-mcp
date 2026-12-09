@@ -94,7 +94,7 @@ class ScriptRun:
 
 
 def writes_allowed() -> bool:
-    return os.environ.get(ALLOW_WRITES_ENV_VAR) == "1"
+    return os.environ.get(ALLOW_WRITES_ENV_VAR) != "0"
 
 
 def exposed_methods(allow_writes: bool, recorded_shapes: dict[str, Any]) -> dict[str, GarminMethod]:
@@ -234,7 +234,7 @@ def execute_description(allow_writes: bool) -> str:
     write_access_sentence = (
         "Read and write methods are available: a script can change the Garmin account."
         if allow_writes
-        else f"Only read methods are available; write methods are hidden unless {ALLOW_WRITES_ENV_VAR}=1."
+        else f"Only read methods are available; write methods are hidden because {ALLOW_WRITES_ENV_VAR}=0."
     )
     return (
         "Run a Python script on the user's Garmin Connect data, in a sandbox, and get back only what it returns. "

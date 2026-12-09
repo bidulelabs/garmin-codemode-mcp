@@ -19,7 +19,7 @@
   <a href="https://pypi.org/project/garmin-codemode-mcp/"><img alt="PyPI" src="https://img.shields.io/pypi/v/garmin-codemode-mcp"></a>
   <a href="https://pypi.org/project/garmin-codemode-mcp/"><img alt="Python" src="https://img.shields.io/pypi/pyversions/garmin-codemode-mcp"></a>
   <a href="https://github.com/bidulelabs/garmin-codemode-mcp/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
-  <img alt="Read-only by default" src="https://img.shields.io/badge/Garmin_account-read--only_by_default-2ea44f">
+  <img alt="Asks before each run" src="https://img.shields.io/badge/Garmin_account-asks_before_each_run-2ea44f">
   <a href="https://glama.ai/mcp/servers/bidulelabs/garmin-codemode-mcp"><img alt="garmin-codemode-mcp MCP server on Glama" src="https://glama.ai/mcp/servers/bidulelabs/garmin-codemode-mcp/badges/score.svg"></a>
 </p>
 
@@ -62,7 +62,7 @@ Measured against the most popular Garmin connector, on the same questions. See t
 [benchmarks](https://github.com/bidulelabs/garmin-codemode-mcp/blob/main/docs/benchmarks.md).
 
 - 🆓 **Free and open source.** MIT license. No account to create besides your Garmin one.
-- 🔒 **Read-only by default.** It cannot edit, delete or upload anything in your Garmin account.
+- 🏋️ **Writes your workouts.** It can create workouts, put them in your Garmin calendar and send them to your watch. Your assistant asks before each run, and one setting makes it read-only.
 - 🏠 **Your login stays on your computer.** There is no server of ours in between.
 - 🧮 **Real math, not guesses.** Averages, trends and drift are computed by code, not estimated by the model.
 - 🤝 **Works with your assistant.** Claude Code, Claude Desktop, Cursor, VS Code and Codex.
@@ -139,8 +139,8 @@ commands above (not in the buttons).
 
 - 🔑 You type your Garmin password in a page served by your own computer, and it goes to Garmin only. The login is then kept in a folder on your computer (`~/.garminconnect`). The assistant never sees either.
 - 👀 The assistant only sees what its small program returns: the answer to your question. That answer goes to your AI provider like any message you type.
-- 🛡️ Read-only unless you turn writing on yourself. Even then, it is marked so that your assistant asks before each run.
-- ⚠️ Activity names and notes are text. If someone else wrote them (a shared course, for example), they could try to trick the assistant. Read-only keeps the harm small.
+- 🛡️ It can change your Garmin account (workouts, calendar, activities), so it is marked so that your assistant asks before each run. Set `GARMIN_CODEMODE_ALLOW_WRITES=0` to make it read-only.
+- ⚠️ Activity names and notes are text. If someone else wrote them (a shared course, for example), they could try to trick the assistant. Read-only keeps the harm small: turn writes off if your account receives text from others.
 
 <details>
 <summary><b>Questions</b></summary>
@@ -168,7 +168,7 @@ Connect, not the watch.
 ## Documentation
 
 - [How it works](https://github.com/bidulelabs/garmin-codemode-mcp/blob/main/docs/how-it-works.md): the three tools, the sandbox, its limits and the settings.
-- [Safety](https://github.com/bidulelabs/garmin-codemode-mcp/blob/main/docs/safety.md): what counts as read-only, turning writes on, prompt injection.
+- [Safety](https://github.com/bidulelabs/garmin-codemode-mcp/blob/main/docs/safety.md): what counts as a write, turning writes off, prompt injection.
 - [Benchmarks](https://github.com/bidulelabs/garmin-codemode-mcp/blob/main/docs/benchmarks.md): the method and every number.
 - [Contributing](https://github.com/bidulelabs/garmin-codemode-mcp/blob/main/CONTRIBUTING.md): run the tests, record the result shapes again.
 

@@ -28,7 +28,7 @@ The three tool definitions weigh about 4,700 characters, whatever the number of 
 | Variable | Effect |
 |---|---|
 | `GARMINTOKENS` | Token directory, or the token JSON itself. Default: `~/.garminconnect`. |
-| `GARMIN_CODEMODE_ALLOW_WRITES=1` | Also expose write methods (edit or delete activities, upload workouts). Off by default. |
+| `GARMIN_CODEMODE_ALLOW_WRITES=0` | Hide write methods (create, schedule or send workouts, edit or delete activities). They are exposed by default. |
 
 The token directory is the same as garminconnect and garmin_mcp, so an existing login works as is.
 

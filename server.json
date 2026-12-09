@@ -27,7 +27,7 @@
         },
         {
           "name": "GARMIN_CODEMODE_ALLOW_WRITES",
-          "description": "Set to 1 to also expose write methods (edit or delete activities, upload workouts). Off by default.",
+          "description": "Set to 0 to hide write methods (create, schedule or send workouts, edit or delete activities). They are exposed by default.",
           "isRequired": false,
           "format": "string",
           "isSecret": false

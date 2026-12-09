@@ -72,15 +72,15 @@ async def test_instructions_are_short_and_sent(make_client):
     assert len(SERVER_INSTRUCTIONS) < 512
 
 
-@pytest.mark.parametrize(("value", "expected"), [("1", True), ("0", False), ("true", False)])
-def test_writes_allowed_only_with_1(monkeypatch, value, expected):
+@pytest.mark.parametrize(("value", "expected"), [("1", True), ("0", False), ("", True)])
+def test_writes_turned_off_only_with_0(monkeypatch, value, expected):
     monkeypatch.setenv(ALLOW_WRITES_ENV_VAR, value)
     assert writes_allowed() is expected
 
 
-def test_writes_not_allowed_without_variable(monkeypatch):
+def test_writes_allowed_without_variable(monkeypatch):
     monkeypatch.delenv(ALLOW_WRITES_ENV_VAR, raising=False)
-    assert not writes_allowed()
+    assert writes_allowed()
 
 
 async def test_search_ranks_name_matches_first(make_client):

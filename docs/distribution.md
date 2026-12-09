@@ -4,20 +4,21 @@
 
 Règle de lecture : tout ce qui demande un compte, un jeton, une publication ou une soumission est une étape de Nathan.
 
-## Où on en est (9 décembre 2026, soir)
+## Où on en est (9 décembre 2026, nuit)
 
 | Canal | État |
 |---|---|
-| PyPI | Fait : `garmin-codemode-mcp` 0.1.0 |
-| Registre MCP officiel | Fait : `io.github.bidulelabs/garmin-codemode` 0.1.0 |
-| Release GitHub et `.mcpb` | Fait : v0.1.0 |
+| PyPI | Fait : `garmin-codemode-mcp` 0.1.1 |
+| Registre MCP officiel | Fait : `io.github.bidulelabs/garmin-codemode` 0.1.1 |
+| Release GitHub et `.mcpb` | Fait : v0.1.1, `.mcpb` avec l'icône |
 | Description et topics GitHub | Fait |
-| Icône du plugin et du `.mcpb` | Fait (PR #5), le `.mcpb` l'aura à la prochaine release |
-| Glama | Indexé tout seul : tools A, maintenance C. Réclamation de la fiche par Nathan à faire. Badge dans le README. |
+| Icône du plugin et du `.mcpb` | Fait (PR #5) |
+| Glama | Fiche réclamée (`glama.json`, PR #10) et synchronisée. Note 0.1.0 : outils A (4,1/5), cohérence A, maintenance C. La 0.1.1 sera reconstruite par la publication automatique de Glama, note à relire ensuite. Badge dans le README. |
+| Sécurité | Test de sécurité fait, correctifs dans la 0.1.1 (PR #12). Dependabot, secret scanning, CodeQL et signalement privé activés. |
 | awesome-mcp-servers | Entrée prête (action 4), PR à ouvrir sur le go de Nathan |
 | Annuaire Anthropic (plugin) | À soumettre par Nathan (action 3) |
 | mcp.so, Smithery | À soumettre par Nathan |
-| Lancement public | Après le test de sécurité en cours et ses correctifs |
+| Lancement public | Possible : les correctifs de sécurité sont publiés |
 
 ## Constat de départ
 

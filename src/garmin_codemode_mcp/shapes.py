@@ -170,33 +170,26 @@ def record_shapes(path: Path) -> None:
     samples = sample_values_by_parameter_name(garmin)
     read_methods = sorted(name for name, method in garmin_methods_by_name().items() if method.access is Access.READ)
     shapes = {name: shape for name, shape in shapes.items() if name in read_methods}
-    for name in read_methods:
-        if name in shapes:
-            continue
-        arguments = _arguments_for_method(name, samples)
-        parameters_without_sample = [parameter for parameter, value in arguments.items() if value is None]
-        if parameters_without_sample:
-            not_recorded[name] = f"no sample value for {', '.join(parameters_without_sample)}"
-            continue
-        try:
-            shapes[name] = render_shape(shape_of(getattr(garmin, name)(**arguments)))
-        except GarminConnectTooManyRequestsError:
-            _write_shapes_file(
-                path,
-                shapes,
-                not_recorded | {n: "not recorded yet" for n in read_methods if n not in shapes},
-            )
-            sys.exit(f"Garmin rate limit reached at {name}: run again later to resume.")
-        except (
-            GarminConnectConnectionError,
-            GarminConnectAuthenticationError,
-            ValueError,
-        ) as error:
-            not_recorded[name] = f"call failed with {type(error).__name__}"
-        print(name, "recorded" if name in shapes else not_recorded[name], file=sys.stderr)
-        _write_shapes_file(path, shapes, not_recorded)
-        time.sleep(SECONDS_BETWEEN_RECORDED_CALLS)
-    _write_shapes_file(path, shapes, not_recorded)
+    try:
+        for name in read_methods:
+            if name in shapes:
+                continue
+            arguments = _arguments_for_method(name, samples)
+            parameters_without_sample = [parameter for parameter, value in arguments.items() if value is None]
+            if parameters_without_sample:
+                not_recorded[name] = f"no sample value for {', '.join(parameters_without_sample)}"
+                continue
+            try:
+                shapes[name] = render_shape(shape_of(getattr(garmin, name)(**arguments)))
+            except GarminConnectTooManyRequestsError:
+                sys.exit(f"Garmin rate limit reached at {name}: run again later to resume.")
+            except (GarminConnectConnectionError, GarminConnectAuthenticationError, ValueError) as error:
+                not_recorded[name] = f"call failed with {type(error).__name__}"
+            print(name, "recorded" if name in shapes else not_recorded[name], file=sys.stderr)
+            time.sleep(SECONDS_BETWEEN_RECORDED_CALLS)
+    finally:
+        not_reached = {name: "not recorded yet" for name in read_methods if name not in shapes | not_recorded}
+        _write_shapes_file(path, shapes, not_recorded | not_reached)
 
 
 def main() -> None:

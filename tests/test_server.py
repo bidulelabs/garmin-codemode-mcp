@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 from importlib import metadata
@@ -272,19 +273,19 @@ async def test_output_under_the_cap_passes(make_client, monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "code",
+    ("code", "refusal"),
     [
-        'open("/etc/passwd").read()',
-        'import os\nos.environ.get("HOME")',
-        'import socket\nsocket.create_connection(("example.com", 80))',
-        'import subprocess\nsubprocess.run(["ls"])',
+        ('open("/etc/passwd").read()', "PermissionError"),
+        ('import os\nos.environ.get("HOME")', "'os.environ' is not supported"),
+        ('import socket\nsocket.create_connection(("example.com", 80))', "No module named 'socket'"),
+        ('import subprocess\nsubprocess.run(["ls"])', "No module named 'subprocess'"),
     ],
 )
-async def test_sandbox_reaches_no_file_environment_or_network(make_client, code):
+async def test_sandbox_reaches_no_file_environment_or_network(make_client, code, refusal):
     async with make_client() as client:
         result = await run_script(client, code)
     assert result.is_error
-    assert "The script failed" in result.content[0].text
+    assert refusal in result.content[0].text
 
 
 async def test_syntax_error_is_reported(make_client):
@@ -376,3 +377,25 @@ def test_method_newer_than_the_recording_says_so():
     assert result_shape("get_new_metric", {"shapes": {}, "not_recorded": {}}).startswith(
         "not recorded (not recorded for this garminconnect version)"
     )
+
+
+async def test_detail_metrics_over_the_limit_are_refused(make_client, monkeypatch):
+    monkeypatch.setattr(server_module, "MAX_DETAIL_METRIC_VALUES", 3)
+    code = "parse_activity_detail_metrics(await get_activity_details(1))"
+    async with make_client() as client:
+        result = await run_script(client, code)
+    assert result.is_error
+    assert "4 metric values, over the 3 limit" in result.content[0].text
+
+
+async def test_queued_call_is_refused_once_its_execute_has_timed_out(make_client, fake_garmin, monkeypatch):
+    monkeypatch.setattr(server_module, "EXECUTE_TIMEOUT_SECONDS", 0.5)
+    async with make_client(allow_writes=True) as client:
+        first, second = await asyncio.gather(
+            run_script(client, 'await get_stats("2026-12-01")'),
+            run_script(client, "await delete_activity(7)"),
+        )
+        await asyncio.sleep(2.5)
+    assert first.is_error
+    assert second.is_error
+    assert fake_garmin.deleted_activity_ids == []

@@ -113,3 +113,19 @@ def test_recording_after_a_library_upgrade_records_every_shape_again(tmp_path, r
     recorded = json.loads(path.read_text())
     assert recorded["shapes"]["get_hrv_data"] == "{recorded: int}"
     assert recorded["garminconnect_version"] == metadata.version("garminconnect")
+
+
+class GarminFailingOnHrv(AnyGarmin):
+    def get_hrv_data(self, **arguments):
+        raise RuntimeError("unexpected answer")
+
+
+def test_interrupted_recording_still_lists_every_read_method(tmp_path, record_without_garmin, monkeypatch):
+    monkeypatch.setattr(shapes, "connect_with_saved_tokens", GarminFailingOnHrv)
+    path = tmp_path / "shapes.json"
+    with pytest.raises(RuntimeError):
+        shapes.record_shapes(path)
+    recorded = json.loads(path.read_text())
+    read_methods = {name for name, method in garmin_methods_by_name().items() if method.access is Access.READ}
+    assert set(recorded["shapes"]) | set(recorded["not_recorded"]) == read_methods
+    assert recorded["not_recorded"]["get_hrv_data"] == "not recorded yet"

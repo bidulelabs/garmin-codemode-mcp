@@ -31,6 +31,7 @@ RAW_OR_SESSION_METHODS = frozenset(
 WRITE_HTTP_METHODS = frozenset({"post", "put", "patch", "delete"})
 REQUEST_FUNCTIONS = frozenset({"request", "_api_call", "_run_request"})
 GARMINCONNECT_MODULE_PREFIX = "garminconnect"
+CLIENT_READ_FUNCTIONS = frozenset({"connectapi"})
 
 
 @dataclass(frozen=True)
@@ -53,9 +54,16 @@ def _calls_in(function: FunctionType) -> list[ast.Call]:
     return [node for node in ast.walk(ast.parse(source)) if isinstance(node, ast.Call)]
 
 
+def _is_client_call(target: ast.Attribute) -> bool:
+    owner = target.value
+    return isinstance(owner, ast.Attribute) and owner.attr == "client" and isinstance(owner.value, ast.Name)
+
+
 def _is_write_request(call: ast.Call) -> bool:
     if not isinstance(call.func, ast.Attribute):
         return False
+    if _is_client_call(call.func) and call.func.attr not in CLIENT_READ_FUNCTIONS:
+        return True
     if call.func.attr in WRITE_HTTP_METHODS:
         return True
     if call.func.attr not in REQUEST_FUNCTIONS:

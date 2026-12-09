@@ -71,3 +71,21 @@ def test_read_only_module_helper_is_not_a_write(monkeypatch):
     monkeypatch.setattr(catalog, "GARMINCONNECT_MODULE_PREFIX", __name__)
     monkeypatch.setattr(catalog, "_garmin_functions", lambda: {"get_report_read_only": get_report_read_only})
     assert not catalog.sends_write_request("get_report_read_only")
+
+
+def get_profile_with_unknown_client_call(self):
+    return self.client._http_post("/profile")
+
+
+def get_profile_with_connectapi(self):
+    return self.client.connectapi("/profile")
+
+
+def test_client_call_other_than_connectapi_is_a_write(monkeypatch):
+    monkeypatch.setattr(catalog, "_garmin_functions", lambda: {"get_profile": get_profile_with_unknown_client_call})
+    assert catalog.sends_write_request("get_profile")
+
+
+def test_client_connectapi_call_is_a_read(monkeypatch):
+    monkeypatch.setattr(catalog, "_garmin_functions", lambda: {"get_profile": get_profile_with_connectapi})
+    assert not catalog.sends_write_request("get_profile")

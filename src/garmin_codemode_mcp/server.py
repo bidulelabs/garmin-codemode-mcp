@@ -40,9 +40,8 @@ SANDBOX_MEMORY_BYTES = 256 * 1024 * 1024
 SANDBOX_RECURSION_DEPTH = 200
 ALLOW_WRITES_ENV_VAR = "GARMIN_CODEMODE_ALLOW_WRITES"
 LOGIN_COMMAND = "garmin-codemode-mcp-login"
-SANDBOX_HELPER_FUNCTIONS: dict[str, Callable[..., Any]] = {
-    "parse_activity_detail_metrics": parse_activity_detail_metrics
-}
+MAX_DETAIL_METRIC_VALUES = 2_000_000
+EXECUTE_ENDED_MESSAGE = "This execute has already ended: its remaining Garmin calls are refused."
 
 logger = logging.getLogger("garmin_codemode_mcp")
 
@@ -157,12 +156,9 @@ class GarminGateway:
             raise RuntimeError(f"more than {MAX_GARMIN_CALLS_PER_EXECUTE} Garmin calls in one execute")
         script_run.garmin_calls += 1
         async with self._lock:
-            await asyncio.sleep(
-                max(
-                    0.0,
-                    self._last_call_at + SECONDS_BETWEEN_GARMIN_CALLS - time.monotonic(),
-                )
-            )
+            await asyncio.sleep(max(0.0, self._last_call_at + SECONDS_BETWEEN_GARMIN_CALLS - time.monotonic()))
+            if script_run.stop_message is not None:
+                raise RuntimeError(script_run.stop_message)
             try:
                 if self._garmin is None:
                     self._garmin = await asyncio.to_thread(self._connect)
@@ -180,6 +176,16 @@ class GarminGateway:
                 self._last_call_at = time.monotonic()
 
 
+def parse_detail_metrics_within_limit(details: dict[str, Any]) -> list[dict[str, Any]]:
+    values = len(details.get("metricDescriptors") or []) * len(details.get("activityDetailMetrics") or [])
+    if values > MAX_DETAIL_METRIC_VALUES:
+        raise ValueError(
+            f"{values} metric values, over the {MAX_DETAIL_METRIC_VALUES} limit: "
+            "ask get_activity_details for fewer points with maxchart"
+        )
+    return parse_activity_detail_metrics(details)
+
+
 def _sandbox_functions(
     gateway: GarminGateway, script_run: ScriptRun, names: list[str]
 ) -> dict[str, Callable[..., Any]]:
@@ -189,7 +195,7 @@ def _sandbox_functions(
 
         return call_garmin
 
-    return {name: bind(name) for name in names} | SANDBOX_HELPER_FUNCTIONS
+    return {name: bind(name) for name in names} | {"parse_activity_detail_metrics": parse_detail_metrics_within_limit}
 
 
 def execute_description(allow_writes: bool) -> str:
@@ -312,7 +318,8 @@ def build_server(
             except TimeoutError:
                 outcome = "timeout"
                 raise ToolError(
-                    f"The script ran longer than {EXECUTE_TIMEOUT_SECONDS:.0f} s and was stopped."
+                    f"The script ran longer than {EXECUTE_TIMEOUT_SECONDS:.0f} s and was stopped. "
+                    "A Garmin call already sent may still complete."
                 ) from None
             if script_run.stop_message is not None:
                 outcome = "garmin_stopped"
@@ -340,6 +347,7 @@ def build_server(
             outcome = "ok"
             return tool_result_from_json(output_json)
         finally:
+            script_run.stop_message = script_run.stop_message or EXECUTE_ENDED_MESSAGE
             log_tool_call(
                 "execute",
                 started,

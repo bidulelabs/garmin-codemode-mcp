@@ -1,14 +1,14 @@
 from typing import ClassVar
 
 import pytest
-from garminconnect import GarminConnectAuthenticationError
+from garminconnect import GarminConnectAuthenticationError, GarminConnectTooManyRequestsError
 
 from garmin_codemode_mcp import login
 
 
 class RecordingGarmin:
     instances: ClassVar[list["RecordingGarmin"]] = []
-    login_fails = False
+    login_error: ClassVar[Exception | None] = None
 
     def __init__(self, email=None, password=None, prompt_mfa=None):
         self.email, self.password, self.prompt_mfa = email, password, prompt_mfa
@@ -16,14 +16,14 @@ class RecordingGarmin:
         RecordingGarmin.instances.append(self)
 
     def login(self, token_store):
-        if RecordingGarmin.login_fails:
-            raise GarminConnectAuthenticationError("401 Unauthorized")
+        if RecordingGarmin.login_error is not None:
+            raise RecordingGarmin.login_error
         self.token_stores.append(token_store)
 
 
 @pytest.fixture(autouse=True)
 def recording_garmin(monkeypatch):
-    RecordingGarmin.instances, RecordingGarmin.login_fails = [], False
+    RecordingGarmin.instances, RecordingGarmin.login_error = [], None
     monkeypatch.setattr(login, "Garmin", RecordingGarmin)
     monkeypatch.delenv("GARMINTOKENS", raising=False)
     monkeypatch.setattr(
@@ -53,14 +53,19 @@ def test_login_uses_garmintokens_directory(monkeypatch):
     assert RecordingGarmin.instances[0].token_stores == ["/tmp/garmin-tokens"]
 
 
-def test_failed_login_exits_with_the_reason():
-    RecordingGarmin.login_fails = True
-    with pytest.raises(SystemExit, match="Login failed: 401 Unauthorized"):
+@pytest.mark.parametrize(
+    "error",
+    [GarminConnectAuthenticationError("401 Unauthorized"), GarminConnectTooManyRequestsError("429 Too Many Requests")],
+)
+def test_failed_login_exits_with_the_reason(error):
+    RecordingGarmin.login_error = error
+    with pytest.raises(SystemExit, match=f"Login failed: {error}"):
         login.main()
 
 
-def test_login_refuses_inline_tokens(monkeypatch):
-    monkeypatch.setenv("GARMINTOKENS", '{"di_token": "x"}')
+@pytest.mark.parametrize("inline_tokens", ['{"di_token": "x"}', ' [{"di_token": "x"}]'])
+def test_login_refuses_inline_tokens(monkeypatch, inline_tokens):
+    monkeypatch.setenv("GARMINTOKENS", inline_tokens)
     with pytest.raises(SystemExit, match="unset it to log in"):
         login.main()
     assert RecordingGarmin.instances == []

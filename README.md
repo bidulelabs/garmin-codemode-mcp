@@ -69,7 +69,8 @@ Claude Desktop (`claude_desktop_config.json`):
 | `GARMIN_CODEMODE_ALLOW_WRITES=1` | Also expose write methods (edit or delete activities, upload workouts). Off by default. |
 
 The server never logs in with a password: when the tokens are missing or expired, `execute`
-asks you to run `garmin-codemode-mcp-login` again.
+asks you to run `garmin-codemode-mcp-login` again. To switch to another Garmin account, delete the
+token directory before logging in.
 
 ## Read-only by default
 
@@ -103,9 +104,11 @@ account: keep writes off if your account receives text from others.
 | Duration | 120 s |
 | Output | 20,000 characters |
 | Sandbox memory | 256 MB |
+| `parse_activity_detail_metrics` | 2,000,000 values per call |
 
 After a Garmin rate limit, every later Garmin call of the script fails and `execute` returns
-the rate limit error, even if the script caught it. The sandbox has no
+the rate limit error, even if the script caught it. When `execute` ends (timeout included), its
+Garmin calls still waiting are refused; a call already sent may still complete. The sandbox has no
 file system, network or environment variables.
 
 ## Result shapes

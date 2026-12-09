@@ -134,7 +134,7 @@ awesome-mcp-servers :
 1. Forker le dépôt, éditer `README.md`, ajouter dans la section "🏃 Sports" (où sont déjà plusieurs serveurs Garmin), en respectant l'ordre alphabétique (entre `bartokulus/openfoot-mcp` et `cloudbet/sports-mcp-server` au 9 décembre) :
 
 ```markdown
-- [bidulelabs/garmin-codemode-mcp](https://github.com/bidulelabs/garmin-codemode-mcp) [![bidulelabs/garmin-codemode-mcp MCP server](https://glama.ai/mcp/servers/bidulelabs/garmin-codemode-mcp/badges/score.svg)](https://glama.ai/mcp/servers/bidulelabs/garmin-codemode-mcp) 🐍 🏠 🍎 🪟 🐧 - Garmin Connect in code mode: three tools, the model writes a Python script and only its answer reaches the context. Read-only by default.
+- [bidulelabs/garmin-codemode-mcp](https://github.com/bidulelabs/garmin-codemode-mcp) [![bidulelabs/garmin-codemode-mcp MCP server](https://glama.ai/mcp/servers/bidulelabs/garmin-codemode-mcp/badges/score.svg)](https://glama.ai/mcp/servers/bidulelabs/garmin-codemode-mcp) 🐍 🏠 🍎 🪟 🐧 - Garmin Connect in code mode: three tools, the model writes a Python script and only its answer reaches the context. Writes workouts, asks before each run.
 ```
 
 2. Ouvrir la PR avec un titre clair et la mention du lien Glama dans la description (les liens retour sont vérifiés avant fusion).

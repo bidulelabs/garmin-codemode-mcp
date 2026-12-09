@@ -10,7 +10,7 @@ Useful to report:
 
 - a script passed to `execute` that reads files, environment variables or the Garmin tokens, reaches the
   network, or runs outside the sandbox;
-- a Garmin write (edit, delete, upload) that goes through while `GARMIN_CODEMODE_ALLOW_WRITES` is not set;
+- a Garmin write (edit, delete, upload) that goes through while `GARMIN_CODEMODE_ALLOW_WRITES=0`;
 - the Garmin tokens, password or MFA code showing up in a tool result, an error message, the logs or the
   login page;
 - a way for another website or another local user to use the login page on `127.0.0.1`.

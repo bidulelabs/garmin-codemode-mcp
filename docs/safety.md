@@ -1,9 +1,10 @@
 # Safety
 
 Behind `execute`, your client no longer sees which Garmin method a script calls, so the
-per-tool confirmation it shows for write tools is gone. The server therefore exposes only read
-methods unless `GARMIN_CODEMODE_ALLOW_WRITES=1`, and then marks `execute` as destructive so
-clients ask before each run.
+per-tool confirmation it shows for write tools is gone. The server therefore marks `execute` as
+destructive while write methods are exposed, which is the default, so clients ask before each run.
+With `GARMIN_CODEMODE_ALLOW_WRITES=0`, only read methods are exposed and `execute` is marked
+read-only.
 
 A method counts as a read when its name starts with `get_`, `count_`, `search_`,
 `calculate_`, `lookup_` or `has_`, and when its source code, followed through the garminconnect
@@ -22,8 +23,9 @@ uv run python -m garmin_codemode_mcp.catalog
 Garmin data contains text written by people (activity names, notes, shared courses). A script
 can return that text to the model, so a prompt injection is possible. Read-only, the harm is
 limited to what the model then writes in the chat. With writes allowed, it could reach your
-account: keep writes off if your account receives text from others.
+account: turn writes off if your account receives text from others, and read what a script does
+before you confirm it.
 
 With writes allowed, the methods that send a file (`upload_activity`, `upload_activity_image`, `import_course` and the like) read
 a file path given by the script, so a script can send any file the server can read to your
-Garmin account. One more reason to keep writes off unless you need them.
+Garmin account. One more reason to turn writes off when you do not need them.

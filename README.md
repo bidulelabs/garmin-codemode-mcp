@@ -54,7 +54,7 @@ data. It reads the result, not the raw data.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bidulelabs/garmin-codemode-mcp/main/docs/assets/stats-dark.svg">
-    <img alt="23 to 71 % cheaper per question, 4 to 11 times less data read by the assistant, 50 times lighter to load when a chat starts" src="https://raw.githubusercontent.com/bidulelabs/garmin-codemode-mcp/main/docs/assets/stats-light.svg" width="760">
+    <img alt="23 to 71 % cheaper per question, 4 to 11 times less data read by the assistant, 36 times lighter to load when a chat starts" src="https://raw.githubusercontent.com/bidulelabs/garmin-codemode-mcp/main/docs/assets/stats-light.svg" width="760">
   </picture>
 </p>
 

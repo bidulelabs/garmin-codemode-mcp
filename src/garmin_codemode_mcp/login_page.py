@@ -21,6 +21,7 @@ from garmin_codemode_mcp.login import log_in_and_save_tokens, token_store
 LOGIN_PAGE_LIFETIME_SECONDS = 600.0
 MFA_CODE_WAIT_SECONDS = 300.0
 MAX_FORM_BYTES = 4096
+REQUEST_TIMEOUT_SECONDS = 10.0
 LOOPBACK_ADDRESS = "127.0.0.1"
 
 logger = logging.getLogger("garmin_codemode_mcp")
@@ -126,7 +127,10 @@ class LoginAttempt:
         if not self._waiting_for_mfa_code.is_set():
             return False
         self._waiting_for_mfa_code.clear()
-        self._mfa_codes.put(code)
+        try:
+            self._mfa_codes.put_nowait(code)
+        except queue.Full:
+            return False
         return True
 
     def _ask_mfa_code(self) -> str:
@@ -173,18 +177,17 @@ class LoginPage:
 
     def open(self) -> str:
         with self._lock:
-            if self._running is not None:
-                return self.url
-            self.token = secrets.token_urlsafe(32)
-            self.attempt = None
-            server = ThreadingHTTPServer((LOOPBACK_ADDRESS, 0), partial(LoginRequestHandler, page=self))
-            self.port = server.server_port
-            self.url = f"http://{LOOPBACK_ADDRESS}:{self.port}/login/{self.token}"
-            threading.Thread(target=server.serve_forever, daemon=True).start()
-            expiry = threading.Timer(self._lifetime_seconds, self.close)
-            expiry.daemon = True
-            expiry.start()
-            self._running = server, expiry
+            if self._running is None:
+                self.token = secrets.token_urlsafe(32)
+                self.attempt = None
+                server = ThreadingHTTPServer((LOOPBACK_ADDRESS, 0), partial(LoginRequestHandler, page=self))
+                self.port = server.server_port
+                self.url = f"http://{LOOPBACK_ADDRESS}:{self.port}/login/{self.token}"
+                threading.Thread(target=server.serve_forever, daemon=True).start()
+                expiry = threading.Timer(self._lifetime_seconds, self.close)
+                expiry.daemon = True
+                expiry.start()
+                self._running = server, expiry
             url = self.url
         self._open_browser(url)
         return url
@@ -201,6 +204,8 @@ class LoginPage:
 
 
 class LoginRequestHandler(BaseHTTPRequestHandler):
+    timeout = REQUEST_TIMEOUT_SECONDS
+
     def __init__(self, *args, page: LoginPage, **kwargs) -> None:
         self.page = page
         super().__init__(*args, **kwargs)
@@ -234,7 +239,7 @@ class LoginRequestHandler(BaseHTTPRequestHandler):
 
     def _read_form(self) -> dict[str, str] | None:
         length_text = self.headers.get("Content-Length", "")
-        if not length_text.isdigit() or not 0 < int(length_text) <= MAX_FORM_BYTES:
+        if not (length_text.isascii() and length_text.isdigit()) or not 0 < int(length_text) <= MAX_FORM_BYTES:
             return None
         fields = parse_qs(self.rfile.read(int(length_text)).decode(errors="replace"))
         return {name: values[0] for name, values in fields.items()}

@@ -5,7 +5,7 @@ from importlib import metadata
 from itertools import pairwise
 
 import pytest
-from conftest import FAKE_LOGIN_URL, fake_login_page
+from conftest import FAKE_LOGIN_URL
 from mcp import Client
 
 from garmin_codemode_mcp import server as server_module
@@ -14,6 +14,7 @@ from garmin_codemode_mcp.server import (
     ALLOW_WRITES_ENV_VAR,
     SERVER_INSTRUCTIONS,
     build_server,
+    exposed_methods,
     result_shape,
     writes_allowed,
 )
@@ -175,28 +176,32 @@ async def test_rate_limit_stops_the_script_even_when_caught(make_client, fake_ga
     assert [name for name, _ in fake_garmin.calls] == ["get_sleep_data"]
 
 
-async def test_expired_login_gives_the_login_page_without_leaking_the_error(make_client, caplog):
+async def test_expired_login_opens_the_login_page_without_giving_its_url_or_the_error(
+    make_client, opened_login_pages, caplog
+):
     caplog.set_level(logging.DEBUG)
     async with make_client() as client:
         result = await run_script(client, "await get_user_profile()")
     assert result.is_error
-    assert FAKE_LOGIN_URL in result.content[0].text
+    assert opened_login_pages == [FAKE_LOGIN_URL]
+    assert FAKE_LOGIN_URL not in result.content[0].text
+    assert "login page opened in the user's browser" in result.content[0].text
     assert "Never ask for the password in the chat" in result.content[0].text
     assert "garmin-codemode-mcp-login" in result.content[0].text
     assert "secret-refresh-token" not in result.content[0].text
     assert "secret-refresh-token" not in caplog.text
 
 
-async def test_expired_login_with_inline_tokens_gives_no_login_page(make_client, monkeypatch):
+async def test_expired_login_with_inline_tokens_opens_no_login_page(make_client, opened_login_pages, monkeypatch):
     monkeypatch.setenv("GARMINTOKENS", '{"di_token": "x"}')
     async with make_client() as client:
         result = await run_script(client, "await get_user_profile()")
     assert result.is_error
     assert INLINE_TOKENS_MESSAGE in result.content[0].text
-    assert FAKE_LOGIN_URL not in result.content[0].text
+    assert opened_login_pages == []
 
 
-async def test_next_execute_logs_in_again_after_an_expired_login(fake_garmin):
+async def test_next_execute_logs_in_again_after_an_expired_login(fake_garmin, fake_login_page):
     connections = []
 
     def connect():
@@ -208,6 +213,12 @@ async def test_next_execute_logs_in_again_after_an_expired_login(fake_garmin):
         result = await run_script(client, 'await get_hrv_data("2026-12-01")\n1')
     assert not result.is_error
     assert len(connections) == 2
+
+
+def test_read_method_missing_from_the_recorded_shapes_is_hidden_until_writes_are_on():
+    shapes_without_hrv = {"shapes": {"get_stats": {}}, "not_recorded": {"get_activity": "no sample"}}
+    assert set(exposed_methods(False, shapes_without_hrv)) == {"get_stats", "get_activity"}
+    assert "get_hrv_data" in exposed_methods(True, shapes_without_hrv)
 
 
 async def test_write_method_is_unknown_in_read_mode(make_client, fake_garmin):

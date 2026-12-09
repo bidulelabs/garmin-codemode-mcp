@@ -63,17 +63,27 @@ class FakeGarmin:
 FAKE_LOGIN_URL = "http://127.0.0.1:1/login/fake-token"
 
 
-def fake_login_page() -> str:
-    return FAKE_LOGIN_URL
-
-
 @pytest.fixture
 def fake_garmin() -> FakeGarmin:
     return FakeGarmin()
 
 
 @pytest.fixture
-def make_client(fake_garmin):
+def opened_login_pages() -> list[str]:
+    return []
+
+
+@pytest.fixture
+def fake_login_page(opened_login_pages):
+    def open_login_page() -> str:
+        opened_login_pages.append(FAKE_LOGIN_URL)
+        return FAKE_LOGIN_URL
+
+    return open_login_page
+
+
+@pytest.fixture
+def make_client(fake_garmin, fake_login_page):
     def connect(allow_writes: bool = False) -> Client:
         return Client(
             build_server(connect=lambda: fake_garmin, allow_writes=allow_writes, open_login_page=fake_login_page)

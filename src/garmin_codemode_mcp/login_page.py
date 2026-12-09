@@ -44,6 +44,7 @@ FAILURE_MESSAGES = {
 BLANK_CREDENTIALS_MESSAGE = "Enter the email and the password."
 BLANK_MFA_CODE_MESSAGE = "Enter the code Garmin sent you."
 ENDED_ATTEMPT_MESSAGE = "That login ended: enter the email and the password again."
+LOGIN_RUNNING_MESSAGE = "A login is already running: wait a few seconds, then try again."
 
 PAGE_STYLE = (
     "body{font:16px system-ui,sans-serif;max-width:26rem;margin:4rem auto;padding:0 1rem}"
@@ -52,7 +53,7 @@ PAGE_STYLE = (
 )
 PAGE_SECURITY_HEADERS = {
     "Cache-Control": "no-store",
-    "Referrer-Policy": "no-referrer",
+    "Referrer-Policy": "same-origin",
     "Content-Security-Policy": (
         "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"
     ),
@@ -86,11 +87,11 @@ def render_credentials_form(message: str = "", email: str = "") -> bytes:
     )
 
 
-def render_mfa_form(message: str = "") -> bytes:
+def render_mfa_form(page_path: str, message: str = "") -> bytes:
     return render_page(
         "<h1>Enter your Garmin code</h1>"
         f"{render_error(message)}"
-        '<form method="post" action="mfa">'
+        f'<form method="post" action="{page_path}/mfa">'
         '<label>MFA code<input name="code" inputmode="numeric" autocomplete="one-time-code" required></label>'
         "<button>Continue</button></form>"
     )
@@ -105,6 +106,15 @@ class LoginAttempt:
         self._outcomes: queue.Queue[LoginOutcome] = queue.Queue()
         self._mfa_codes: queue.Queue[str] = queue.Queue(maxsize=1)
         self._waiting_for_mfa_code = threading.Event()
+        self._finished = threading.Event()
+
+    @property
+    def is_running(self) -> bool:
+        return not self._finished.is_set()
+
+    @property
+    def is_waiting_for_mfa_code(self) -> bool:
+        return self._waiting_for_mfa_code.is_set()
 
     def start(self, email: str, password: str) -> None:
         threading.Thread(target=self._log_in, args=(email, password), daemon=True).start()
@@ -138,6 +148,7 @@ class LoginAttempt:
             logger.warning("login page: unexpected %s", type(error).__name__)
             outcome = LoginOutcome.UNEXPECTED_ERROR
         self._waiting_for_mfa_code.clear()
+        self._finished.set()
         self._outcomes.put(outcome)
 
 
@@ -150,7 +161,7 @@ class LoginPage:
         self._open_browser = open_browser
         self._lifetime_seconds = lifetime_seconds
         self._lock = threading.Lock()
-        self._server: ThreadingHTTPServer | None = None
+        self._running: tuple[ThreadingHTTPServer, threading.Timer] | None = None
         self.token = ""
         self.port = 0
         self.url = ""
@@ -158,11 +169,11 @@ class LoginPage:
 
     @property
     def is_open(self) -> bool:
-        return self._server is not None
+        return self._running is not None
 
     def open(self) -> str:
         with self._lock:
-            if self._server is not None:
+            if self._running is not None:
                 return self.url
             self.token = secrets.token_urlsafe(32)
             self.attempt = None
@@ -173,16 +184,18 @@ class LoginPage:
             expiry = threading.Timer(self._lifetime_seconds, self.close)
             expiry.daemon = True
             expiry.start()
-            self._server = server
+            self._running = server, expiry
             url = self.url
         self._open_browser(url)
         return url
 
     def close(self) -> None:
         with self._lock:
-            server, self._server = self._server, None
-        if server is None:
+            running, self._running = self._running, None
+        if running is None:
             return
+        server, expiry = running
+        expiry.cancel()
         server.shutdown()
         server.server_close()
 
@@ -209,11 +222,15 @@ class LoginRequestHandler(BaseHTTPRequestHandler):
         else:
             self._send_not_found()
 
+    @property
+    def _page_path(self) -> str:
+        return f"/login/{self.page.token}"
+
     def _is_request_to_this_page(self, path_end: str) -> bool:
         own_host = f"{LOOPBACK_ADDRESS}:{self.page.port}"
         if self.headers.get("Host") != own_host or self.headers.get("Origin") not in (None, f"http://{own_host}"):
             return False
-        return secrets.compare_digest(self.path.encode(), f"/login/{self.page.token}{path_end}".encode())
+        return secrets.compare_digest(self.path.encode(), f"{self._page_path}{path_end}".encode())
 
     def _read_form(self) -> dict[str, str] | None:
         length_text = self.headers.get("Content-Length", "")
@@ -230,6 +247,13 @@ class LoginRequestHandler(BaseHTTPRequestHandler):
         if not email or not password:
             self._send(200, render_credentials_form(BLANK_CREDENTIALS_MESSAGE, email))
             return
+        running_attempt = self.page.attempt
+        if running_attempt is not None and running_attempt.is_running:
+            if running_attempt.is_waiting_for_mfa_code:
+                self._send(200, render_mfa_form(self._page_path))
+            else:
+                self._send(200, render_credentials_form(LOGIN_RUNNING_MESSAGE, email))
+            return
         attempt = LoginAttempt()
         self.page.attempt = attempt
         attempt.start(email, password)
@@ -244,7 +268,7 @@ class LoginRequestHandler(BaseHTTPRequestHandler):
         if attempt is None:
             self._send(200, render_credentials_form(ENDED_ATTEMPT_MESSAGE))
         elif not code:
-            self._send(200, render_mfa_form(BLANK_MFA_CODE_MESSAGE))
+            self._send(200, render_mfa_form(self._page_path, BLANK_MFA_CODE_MESSAGE))
         elif not attempt.submit_mfa_code(code):
             self._send(200, render_credentials_form(ENDED_ATTEMPT_MESSAGE))
         else:
@@ -255,7 +279,7 @@ class LoginRequestHandler(BaseHTTPRequestHandler):
             self._send(200, render_logged_in())
             self.page.close()
         elif outcome is LoginOutcome.MFA_NEEDED:
-            self._send(200, render_mfa_form())
+            self._send(200, render_mfa_form(self._page_path))
         else:
             self._send(200, render_credentials_form(FAILURE_MESSAGES[outcome], email))
 

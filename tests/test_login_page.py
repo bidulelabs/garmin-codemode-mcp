@@ -2,9 +2,10 @@ import asyncio
 import http.client
 import logging
 import re
+import threading
 import time
 from typing import ClassVar
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import urlencode, urljoin, urlsplit
 
 import pytest
 from garminconnect import (
@@ -28,6 +29,7 @@ WRONG_MFA_CODE = "000000"
 
 class FakeLoginGarmin:
     instances: ClassVar[list["FakeLoginGarmin"]] = []
+    release_slow_login: ClassVar[threading.Event] = threading.Event()
     saved_token_stores: ClassVar[list[str]] = []
 
     def __init__(self, email=None, password=None, prompt_mfa=None):
@@ -41,6 +43,8 @@ class FakeLoginGarmin:
             raise GarminConnectTooManyRequestsError("429")
         if self.password == "offline":
             raise GarminConnectConnectionError("no route")
+        if self.password == "slow":
+            FakeLoginGarmin.release_slow_login.wait(timeout=10)
         if self.password == "explodes":
             raise ValueError(f"bad value {self.password}")
         if self.email == MFA_EMAIL:
@@ -53,6 +57,7 @@ class FakeLoginGarmin:
 @pytest.fixture(autouse=True)
 def fake_login_garmin(monkeypatch):
     FakeLoginGarmin.instances, FakeLoginGarmin.saved_token_stores = [], []
+    FakeLoginGarmin.release_slow_login = threading.Event()
     monkeypatch.setattr(login, "Garmin", FakeLoginGarmin)
     monkeypatch.delenv("GARMINTOKENS", raising=False)
 
@@ -117,7 +122,7 @@ def test_login_page_forbids_caching_referrers_and_framing(page):
     headers = dict(connection.getresponse().getheaders())
     connection.close()
     assert headers["Cache-Control"] == "no-store"
-    assert headers["Referrer-Policy"] == "no-referrer"
+    assert headers["Referrer-Policy"] == "same-origin"
     assert "frame-ancestors 'none'" in headers["Content-Security-Policy"]
 
 
@@ -255,6 +260,36 @@ def test_mfa_code_is_asked_in_the_browser_then_login_completes(page):
     assert not page.is_open
 
 
+def test_mfa_form_posts_to_the_mfa_address_of_the_page(page):
+    url = page.open()
+    _, body = log_in(url, email=MFA_EMAIL)
+    action = re.search(r'<form method="post" action="([^"]+)"', body)
+    assert action is not None
+    assert urljoin(url, action.group(1)) == f"{url}/mfa"
+
+
+def test_second_login_while_one_waits_for_its_mfa_code_shows_the_code_form(page):
+    url = page.open()
+    log_in(url, email=MFA_EMAIL)
+    _, body = log_in(url, email=MFA_EMAIL)
+    assert 'name="code"' in body
+    assert len(FakeLoginGarmin.instances) == 1
+
+
+def test_second_login_while_one_is_running_is_refused_without_calling_garmin_again(page):
+    url = page.open()
+    first = threading.Thread(target=log_in, args=(url, EMAIL, "slow"))
+    first.start()
+    deadline = time.monotonic() + 5
+    while not FakeLoginGarmin.instances and time.monotonic() < deadline:
+        time.sleep(0.01)
+    _, body = log_in(url)
+    FakeLoginGarmin.release_slow_login.set()
+    first.join(timeout=10)
+    assert "already running" in body
+    assert len(FakeLoginGarmin.instances) == 1
+
+
 def test_wrong_mfa_code_sends_the_user_back_to_the_form(page):
     url = page.open()
     log_in(url, email=MFA_EMAIL)
@@ -292,6 +327,19 @@ def test_page_closes_after_its_lifetime():
     assert not page.is_open
     with pytest.raises(ConnectionError):
         request(url)
+
+
+def test_expiry_of_a_closed_page_does_not_close_the_next_page():
+    page = LoginPage(open_browser=lambda url: True, lifetime_seconds=0.6)
+    try:
+        first_url = page.open()
+        log_in(first_url)
+        time.sleep(0.3)
+        page.open()
+        time.sleep(0.5)
+        assert page.is_open
+    finally:
+        page.close()
 
 
 def test_password_and_token_are_not_written_to_logs_stdout_or_stderr(page, caplog, capsys):

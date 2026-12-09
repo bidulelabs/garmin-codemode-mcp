@@ -1,12 +1,12 @@
 {
   "name": "garmin-codemode-mcp",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Garmin Connect in code mode: three tools, Gemini writes a short Python script against garminconnect, it runs in a sandbox, and only the answer reaches the chat. Reads your data and writes your workouts.",
   "mcpServers": {
     "garmin": {
       "command": "uvx",
       "args": [
-        "garmin-codemode-mcp==0.1.1"
+        "garmin-codemode-mcp==0.2.0"
       ]
     }
   }

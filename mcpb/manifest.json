@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "garmin-codemode",
   "display_name": "Garmin Connect (code mode)",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Garmin Connect in code mode: the model writes a Python script, only its answer reaches the context",
   "long_description": "Three tools (search, describe, execute) instead of one tool per Garmin endpoint. Claude writes a short Python script against the garminconnect library, it runs in a sandbox, and only the answer reaches the conversation. It can also create workouts, schedule them and send them to your watch, and Claude asks before each run.\n\nThis bundle runs the published PyPI package garmin-codemode-mcp with uvx, so uv must be installed. The first time you ask a Garmin question, a login page opens in your browser on 127.0.0.1: type your Garmin email, password and MFA code there, never in the chat.\n\nNot affiliated with or endorsed by Garmin.",
   "author": {
@@ -23,7 +23,7 @@
     "mcp_config": {
       "command": "uvx",
       "args": [
-        "garmin-codemode-mcp==0.1.1"
+        "garmin-codemode-mcp==0.2.0"
       ]
     }
   },

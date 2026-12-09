@@ -3,7 +3,7 @@ import json
 import pytest
 from garminconnect.workout import RunningWorkout
 
-from garmin_codemode_mcp.workout_uploads import RUNNING_WORKOUT_EXAMPLE
+from garmin_codemode_mcp.workout_uploads import RAW_UPLOAD_FIRST_LINE, RUNNING_WORKOUT_EXAMPLE
 
 
 def upload_running_workout_script(workout: object) -> str:
@@ -58,3 +58,20 @@ async def test_workout_uploads_stay_hidden_with_writes_off(make_client):
     async with make_client() as client:
         described = (await client.call_tool("describe", {"names": ["upload_running_workout"]})).structured_content
     assert described == {"methods": [], "unknown": ["upload_running_workout"]}
+
+
+async def test_describe_gives_upload_workout_the_format_and_example(make_client):
+    async with make_client(allow_writes=True) as client:
+        described = (await client.call_tool("describe", {"names": ["upload_workout"]})).structured_content
+    [method] = described["methods"]
+    assert method["signature"].startswith("(workout_json: dict[str, Any] | list[Any] | str)")
+    assert method["docstring"].startswith(RAW_UPLOAD_FIRST_LINE)
+    assert json.loads(method["docstring"].split("Example:\n", 1)[1]) == RUNNING_WORKOUT_EXAMPLE
+
+
+async def test_uploads_that_always_fail_stay_hidden_with_writes_on(make_client):
+    async with make_client(allow_writes=True) as client:
+        described = (
+            await client.call_tool("describe", {"names": ["upload_walking_workout", "upload_hiking_workout"]})
+        ).structured_content
+    assert described == {"methods": [], "unknown": ["upload_walking_workout", "upload_hiking_workout"]}

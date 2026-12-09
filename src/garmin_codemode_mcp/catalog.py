@@ -28,6 +28,7 @@ RAW_OR_SESSION_METHODS = frozenset(
         "resume_login",
     }
 )
+ALWAYS_FAILING_UPLOADS = frozenset({"upload_walking_workout", "upload_hiking_workout"})
 WRITE_HTTP_METHODS = frozenset({"post", "put", "patch", "delete"})
 REQUEST_FUNCTIONS = frozenset({"request", "_api_call", "_run_request"})
 GARMINCONNECT_MODULE_PREFIX = "garminconnect"
@@ -107,7 +108,7 @@ def sends_write_request(name: str) -> bool:
 
 def access_of(name: str) -> Access:
     verb = name.split("_", 1)[0]
-    if name in RAW_OR_SESSION_METHODS or verb in DOWNLOAD_VERBS:
+    if name in RAW_OR_SESSION_METHODS or name in ALWAYS_FAILING_UPLOADS or verb in DOWNLOAD_VERBS:
         return Access.BLOCKED
     if verb in READ_VERBS and not sends_write_request(name):
         return Access.READ

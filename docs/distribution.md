@@ -2,7 +2,7 @@
 
 État au 9 décembre 2026. Objectif : zéro dépense, un maximum de personnes qui connaissent et installent le serveur.
 
-Règle de lecture : tout ce qui demande un compte, un jeton, une publication ou une soumission est une étape de Nathan. Rien n'a été publié, poussé ni soumis depuis cette branche.
+Règle de lecture : tout ce qui demande un compte, un jeton, une publication ou une soumission est une étape de Nathan. Rien n'a été publié ni soumis : la branche est poussée et la PR est ouverte, c'est tout.
 
 ## Constat de départ
 
@@ -53,7 +53,7 @@ Un seul tag déclenche PyPI, le registre MCP et la release GitHub. Le trusted pu
 2. Sur pypi.org, "Your projects", "Publishing", "Add a new pending publisher" (GitHub). Remplir : nom du projet `garmin-codemode-mcp`, propriétaire `bidulelabs`, dépôt `garmin-codemode-mcp`, workflow `release.yml`, environnement `pypi`.
 3. Sur GitHub, dépôt, Settings, Environments, "New environment", nom exact `pypi`. Ajouter Nathan comme relecteur obligatoire pour garder un clic de validation avant chaque publication. Cette étape demande un admin du dépôt : Nathan n'a que le droit maintain, donc un admin de l'organisation (stephpasquini) la fait, ou accorde le droit admin sur le dépôt.
 4. Obtenir le rôle Owner de l'organisation `bidulelabs` pour Nathan, ce que seul un Owner existant (stephpasquini) peut accorder. Le registre MCP n'accorde un espace de noms `io.github.<organisation>/` qu'aux Owners, et la connexion interactive du CLI ne fonctionne pas pour une organisation (issue 1468 du registre). La connexion OIDC depuis GitHub Actions, utilisée par le workflow, fonctionne.
-5. Fusionner la PR 1, puis cette branche. Vérifier que la version de `pyproject.toml` est celle voulue, sinon `scripts/set-version.sh X.Y.Z` et un commit.
+5. Fusionner la PR de distribution (la PR 1 est déjà fusionnée). Vérifier que la version de `pyproject.toml` est celle voulue, sinon `scripts/set-version.sh X.Y.Z` et un commit.
 6. Poser le tag :
 
 ```bash
@@ -168,7 +168,6 @@ Non vérifié : l'exécution de `release.yml` (aucun tag poussé), la validation
 
 - Connexion Garmin sans terminal (par exemple un outil de connexion ou une page locale) : c'est le frein principal pour un public non développeur. Changement dans `src/`.
 - Tableau de comparaison reproductible dans le README, quand la PR 2 est fusionnée.
-- Un test dans la CI qui vérifie que `scripts/set-version.sh` ne produit aucune différence, pour ne pas découvrir une version désynchronisée au moment du tag.
 
 ## Sources
 

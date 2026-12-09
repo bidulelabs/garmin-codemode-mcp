@@ -27,3 +27,5 @@ jobs:
       - run: uv run ty check
       - run: uv run pytest
       - run: uv build
+      - run: scripts/set-version.sh "$(uv version --short)"
+      - run: git diff --exit-code

@@ -2,7 +2,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/garmin-codemode-mcp)](https://pypi.org/project/garmin-codemode-mcp/)
 [![Python](https://img.shields.io/pypi/pyversions/garmin-codemode-mcp)](https://pypi.org/project/garmin-codemode-mcp/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/bidulelabs/garmin-codemode-mcp/blob/main/LICENSE)
 
 <!-- mcp-name: io.github.bidulelabs/garmin-codemode -->
 
@@ -95,7 +95,7 @@ Other clients:
 | VS Code | [One-click install](vscode:mcp/install?%7B%22name%22%3A%22garmin%22%2C%22type%22%3A%22stdio%22%2C%22command%22%3A%22uvx%22%2C%22args%22%3A%5B%22garmin-codemode-mcp%22%5D%7D) |
 | Codex | `codex mcp add garmin -- uvx garmin-codemode-mcp` |
 
-To run the latest commit instead of the last release, replace `garmin-codemode-mcp` by `--from git+https://github.com/bidulelabs/garmin-codemode-mcp garmin-codemode-mcp` in these commands.
+To run the latest commit instead of the last release, replace `garmin-codemode-mcp` by `--from git+https://github.com/bidulelabs/garmin-codemode-mcp garmin-codemode-mcp` in the commands above (not in the one-click links).
 
 | Variable | Effect |
 |---|---|

@@ -32,6 +32,11 @@ from garmin_codemode_mcp.login import (
 )
 from garmin_codemode_mcp.login_page import LoginPage
 from garmin_codemode_mcp.shapes import load_recorded_shapes
+from garmin_codemode_mcp.workout_uploads import (
+    WORKOUT_MODEL_BY_UPLOAD_METHOD,
+    with_dict_upload_descriptions,
+    workout_from_dict,
+)
 
 SEARCH_RESULT_LIMIT = 8
 WORD_START_LENGTH = 6
@@ -225,7 +230,10 @@ def _sandbox_functions(
         async def call_garmin(*args: Any, **kwargs: Any) -> Any:
             return await gateway.call(script_run, name, args, kwargs)
 
-        return call_garmin
+        async def upload_workout_from_dict(workout: dict[str, Any]) -> Any:
+            return await gateway.call(script_run, name, (workout_from_dict(name, workout),), {})
+
+        return upload_workout_from_dict if name in WORKOUT_MODEL_BY_UPLOAD_METHOD else call_garmin
 
     return {name: bind(name) for name in names} | {"parse_activity_detail_metrics": parse_detail_metrics_within_limit}
 
@@ -260,7 +268,7 @@ def build_server(
     open_login_page: Callable[[], str] | None = None,
 ) -> MCPServer:
     recorded_shapes = load_recorded_shapes()
-    methods = exposed_methods(allow_writes, recorded_shapes)
+    methods = with_dict_upload_descriptions(exposed_methods(allow_writes, recorded_shapes))
     gateway = GarminGateway(connect, open_login_page or LoginPage().open)
     sandbox_limits: pydantic_monty.ResourceLimits = {
         "max_feed_duration_secs": SANDBOX_COMPUTE_SECONDS,

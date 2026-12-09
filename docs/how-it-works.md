@@ -20,6 +20,11 @@ heart_rates = [row["directHeartRate"] for row in rows if row.get("directHeartRat
 return {"date": longest["startTimeLocal"][:10], "avg_hr": round(statistics.mean(heart_rates))}
 ```
 
+The `upload_*_workout` methods take a plain dict in Garmin's workout JSON format, since a script
+cannot build garminconnect's workout classes. The server checks the dict against the matching
+class before sending it, and `describe` shows an example workout with the step, end condition and
+target ids.
+
 The three tool definitions weigh about 4,700 characters, whatever the number of Garmin methods
 (303 readable today).
 

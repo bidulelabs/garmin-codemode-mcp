@@ -16,6 +16,7 @@ class FakeGarmin:
     def __init__(self) -> None:
         self.calls: list[tuple[str, float]] = []
         self.deleted_activity_ids: list[int] = []
+        self.uploaded_workouts: list[Any] = []
 
     def _record(self, name: str) -> None:
         self.calls.append((name, time.monotonic()))
@@ -58,6 +59,11 @@ class FakeGarmin:
     def delete_activity(self, activity_id: int) -> None:
         self._record("delete_activity")
         self.deleted_activity_ids.append(activity_id)
+
+    def upload_running_workout(self, workout: Any) -> dict[str, Any]:
+        self._record("upload_running_workout")
+        self.uploaded_workouts.append(workout)
+        return {"workoutId": 42}
 
 
 FAKE_LOGIN_URL = "http://127.0.0.1:1/login/fake-token"

@@ -5,9 +5,11 @@ from importlib import metadata
 from itertools import pairwise
 
 import pytest
+from conftest import FAKE_LOGIN_URL, fake_login_page
 from mcp import Client
 
 from garmin_codemode_mcp import server as server_module
+from garmin_codemode_mcp.login import INLINE_TOKENS_MESSAGE
 from garmin_codemode_mcp.server import (
     ALLOW_WRITES_ENV_VAR,
     SERVER_INSTRUCTIONS,
@@ -163,13 +165,25 @@ async def test_rate_limit_stops_the_script_even_when_caught(make_client, fake_ga
     assert [name for name, _ in fake_garmin.calls] == ["get_sleep_data"]
 
 
-async def test_expired_login_asks_to_log_in_without_leaking_the_error(make_client, caplog):
+async def test_expired_login_gives_the_login_page_without_leaking_the_error(make_client, caplog):
     caplog.set_level(logging.DEBUG)
     async with make_client() as client:
         result = await run_script(client, "await get_user_profile()")
+    assert result.is_error
+    assert FAKE_LOGIN_URL in result.content[0].text
+    assert "Never ask for the password in the chat" in result.content[0].text
     assert "garmin-codemode-mcp-login" in result.content[0].text
     assert "secret-refresh-token" not in result.content[0].text
     assert "secret-refresh-token" not in caplog.text
+
+
+async def test_expired_login_with_inline_tokens_gives_no_login_page(make_client, monkeypatch):
+    monkeypatch.setenv("GARMINTOKENS", '{"di_token": "x"}')
+    async with make_client() as client:
+        result = await run_script(client, "await get_user_profile()")
+    assert result.is_error
+    assert INLINE_TOKENS_MESSAGE in result.content[0].text
+    assert FAKE_LOGIN_URL not in result.content[0].text
 
 
 async def test_next_execute_logs_in_again_after_an_expired_login(fake_garmin):
@@ -179,7 +193,7 @@ async def test_next_execute_logs_in_again_after_an_expired_login(fake_garmin):
         connections.append(fake_garmin)
         return fake_garmin
 
-    async with Client(build_server(connect=connect)) as client:
+    async with Client(build_server(connect=connect, open_login_page=fake_login_page)) as client:
         await run_script(client, "await get_user_profile()")
         result = await run_script(client, 'await get_hrv_data("2026-12-01")\n1')
     assert not result.is_error

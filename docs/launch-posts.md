@@ -6,7 +6,7 @@ Claims that are true today (version 0.1.1) and can be used as they are: three to
 
 Do not claim yet: the awesome-mcp-servers listing (PR open, not merged), any user count or star count.
 
-Positioning: lead with what an athlete does with it, follow training and monitor health. Training: weekly volume, interval sessions compared, pace on the climbs of a race, cardiac drift of a long run, training load and status. Health: sleep, HRV, resting heart rate, stress, VO2 max over weeks. Code mode is the reason the answers are cheap and exact, not the headline (except on r/mcp and HN, where the technique is the interest). Creating or scheduling workouts needs writes, off by default: mention it as an option, never as the main use.
+Positioning: lead with what an athlete does with it, follow training and monitor health. Training: weekly volume, interval sessions compared, pace on the climbs of a race, cardiac drift of a long run, training load and status. Health: sleep, HRV, resting heart rate, stress, VO2 max over weeks. Then, right after, the savings code mode brings: 23 to 71 % cheaper per question, 4 to 11 times less data read by the assistant, 36 times lighter to load when a chat starts. Every post carries both messages: what you can ask, and how much less it costs. On r/mcp and HN the technique comes first, the use second. Creating or scheduling workouts needs writes, off by default: mention it as an option, never as the main use.
 
 Rules to respect on every venue: say the project is free and open source, say it is not affiliated with Garmin, never ask anyone for votes, answer every comment.
 
@@ -45,7 +45,7 @@ First comment, in this order:
 
 Check the sidebar for the current self-promotion rules and the flair first. Expect to need: free to try, how the project was built with Claude, no referral links.
 
-Title: I built a free MCP server so Claude can follow my training and my sleep and HRV from Garmin Connect
+Title: I built a free MCP server so Claude can follow my training, sleep and HRV from Garmin Connect, for 23 to 71 % less per question
 
 Body:
 
@@ -56,7 +56,7 @@ What I ask it:
 - "What was the cardiac drift on my longest run this month?"
 - "How did my HRV and sleep evolve over the last 28 nights?" and "Is my resting heart rate creeping up?"
 
-Most Garmin MCP servers expose one tool per endpoint, so a question about a long run pulls thousands of heart rate points into the conversation.
+Most Garmin MCP servers expose one tool per endpoint, so a question about a long run pulls thousands of heart rate points into the conversation. Here Claude writes a short script that reads them next to your data and only the answer comes back: 23 to 71 % cheaper per question, 4 to 11 times less data read, and 36 times lighter to load when a chat starts.
 
 This server gives Claude three tools: `search` (find methods of the garminconnect library), `describe` (parameters and the recorded shape of the result), and `execute` (run a short Python script in a sandbox). The script fetches, computes and returns only the answer.
 
@@ -102,7 +102,7 @@ Thanks for python-garminconnect, this project is built entirely on it.
 
 garmin-codemode-mcp lets an AI assistant analyze your training and health data (weekly volume, intervals, cardiac drift, sleep, HRV, resting heart rate). It is an MCP server that exposes three tools: `search` and `describe` read the library's methods and docstrings, and `execute` runs a short Python script in a sandbox where each method is an async function. Only the script's return value goes back to the model, so questions that need a lot of data (weekly volume over twelve weeks, cardiac drift of a long run) cost a few numbers of context instead of megabytes of JSON.
 
-It is MIT, read-only by default, and reuses the token directory `~/.garminconnect`, so an existing login works as is. Install: `uvx garmin-codemode-mcp`.
+Measured against a one-tool-per-endpoint server on the same questions: 23 to 71 % lower cost per question, 4 to 11 times fewer tokens read, tool definitions 36 times lighter (about 1,200 tokens against 42,185). It is MIT, read-only by default, and reuses the token directory `~/.garminconnect`, so an existing login works as is. Install: `uvx garmin-codemode-mcp`.
 
 https://github.com/bidulelabs/garmin-codemode-mcp
 
@@ -115,6 +115,8 @@ Title: I ask an AI about my training and recovery from my Garmin data, and get t
 Body:
 
 [One screenshot of a real question and answer, for example weekly running volume over twelve weeks or the cardiac drift of the last long run.]
+
+The assistant does the math on your computer and only reads the result, so answers come faster and cost 23 to 71 % less than with the most popular Garmin connector.
 
 Questions it answers from your own Garmin Connect data:
 - Training: weekly volume, interval sessions compared, pace on the climbs of your last race, cardiac drift of a long run.

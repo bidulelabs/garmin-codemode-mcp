@@ -66,7 +66,7 @@ Measured against the most popular Garmin connector, on the same questions. See t
 - 🏋️ **Writes your workouts.** It can create workouts, put them in your Garmin calendar and send them to your watch. Your assistant asks before each run, and one setting makes it read-only.
 - 🏠 **Your login stays on your computer.** There is no server of ours in between.
 - 🧮 **Real math, not guesses.** Averages, trends and drift are computed by code, not estimated by the model.
-- 🤝 **Works with your assistant.** Claude Code, Claude Desktop, Cursor, VS Code and Codex.
+- 🤝 **Works with your assistant.** Claude Code, Claude Desktop, Cursor, VS Code, Codex and Gemini CLI.
 
 ## Get started in 3 steps
 
@@ -125,6 +125,12 @@ Codex:
 
 ```bash
 codex mcp add garmin -- uvx garmin-codemode-mcp
+```
+
+Gemini CLI, as an extension (run it in a folder you trust, or Gemini CLI does not start the server):
+
+```bash
+gemini extensions install https://github.com/bidulelabs/garmin-codemode-mcp
 ```
 
 Prefer a terminal to the login page? Log in once with

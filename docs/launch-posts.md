@@ -43,20 +43,20 @@ First comment, in this order:
 
 ## r/ClaudeAI
 
-Check the sidebar for the current self-promotion rules and the flair first. Expect to need: free to try, how the project was built with Claude, no referral links.
+The feed needs more than 50 karma on the posting account; below that, the post goes to the pinned Megathread. The sub asks every showcase to say how and why the project was built. No referral links.
 
 Title: I built a free MCP server so Claude can follow my training, sleep and HRV from Garmin Connect, for 23 to 71 % less per question
 
 Body:
 
-[One sentence of your own on why you built it: training for a race, keeping an eye on recovery.]
+I train for trail races in the Alps and use Claude as a coach on my Garmin data, so I wanted it to read my training, sleep and HRV without drowning in raw JSON.
 
 What I ask it:
 - "How much did I run each week since September?" and "Compare my interval sessions of the last two weeks."
 - "What was the cardiac drift on my longest run this month?"
 - "How did my HRV and sleep evolve over the last 28 nights?" and "Is my resting heart rate creeping up?"
 
-Most Garmin MCP servers expose one tool per endpoint, so a question about a long run pulls thousands of heart rate points into the conversation. Here Claude writes a short script that reads them next to your data and only the answer comes back: 23 to 71 % cheaper per question, 4 to 11 times less data read, and 36 times lighter to load when a chat starts.
+Most Garmin MCP servers expose one tool per endpoint, so a question about a long run pulls thousands of heart rate points into the conversation. Here Claude writes a short script that reads them next to your data and only the answer comes back: 4 to 11 times less data read, and 36 times lighter to load when a chat starts.
 
 This server gives Claude three tools: `search` (find methods of the garminconnect library), `describe` (parameters and the recorded shape of the result), and `execute` (run a short Python script in a sandbox). The script fetches, computes and returns only the answer.
 
@@ -68,7 +68,18 @@ Free, MIT, read-only by default, not affiliated with Garmin. The README has inst
 
 Repo: https://github.com/bidulelabs/garmin-codemode-mcp
 
-[Add how Claude helped build it, and one real prompt with its answer, if the flair asks for it.]
+**Why and how I built it**
+
+The existing Garmin MCP servers worked, but a question about one long run filled the context with thousands of raw heart rate points.
+
+I built it with Claude Code:
+- **Prototype first:** a code-mode wrapper around an existing Garmin MCP server. It was already cheaper, but the model kept running exploratory scripts to discover what each method returns.
+- **The fix:** I recorded the shape of every result once (keys and types, no values) and ship it with the package, so `describe` tells the model the exact keys before it writes the script. One script per question in most runs.
+- **Measured, not guessed:** a benchmark runs `claude -p` on 4 questions, 3 times each, against the most popular Garmin server, and compares cost and answers. That's where the 23 to 71 % comes from.
+- **Security pass:** I had Claude Code run a security test on the login page and the sandbox with several sub-agents, and shipped the fixes in 0.1.1.
+- **Tool descriptions:** I scored them with Glama's open-source rubric, run locally with Claude, and iterated from 4.1 to 4.7 out of 5.
+
+Biggest lesson: giving the model the shape of the data up front saved more tokens than any prompt tweak.
 
 ## r/mcp
 

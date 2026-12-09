@@ -10,6 +10,7 @@
   "repository": "https://github.com/bidulelabs/garmin-codemode-mcp",
   "documentationUrl": "https://github.com/bidulelabs/garmin-codemode-mcp#readme",
   "supportUrl": "https://github.com/bidulelabs/garmin-codemode-mcp/issues",
+  "icon": "./icon.png",
   "license": "MIT",
   "keywords": [
     "garmin",

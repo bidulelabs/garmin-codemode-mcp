@@ -39,6 +39,7 @@ that on. Not affiliated with Garmin.
 - 🏃 **Training:** "How much did I run each week since September?" · "Compare my interval sessions of the last two weeks."
 - 😴 **Sleep and recovery:** "How did my HRV and sleep evolve over the last 28 nights?" · "Is my resting heart rate creeping up?"
 - ❤️ **Heart rate:** "What was the cardiac drift on my longest run this month?"
+- 🗓️ **Workouts:** "Create a 5 x 3 min at threshold pace for Tuesday and send it to my watch."
 - ⛰️ **Races and climbs:** "How did my pace change on the climbs of my last trail race?"
 - ⌚ **Everything else Garmin Connect knows:** steps, stress, VO2 max, training status, personal records, gear, and more. 303 kinds of data in all.
 

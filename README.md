@@ -21,6 +21,7 @@ Not affiliated with or endorsed by Garmin.
 
 ```python
 import statistics
+
 runs = await get_activities_by_date("2026-10-01", "2026-12-08", "running")
 longest = max(runs, key=lambda run: run["duration"])
 rows = parse_activity_detail_metrics(await get_activity_details(longest["activityId"]))

@@ -1,7 +1,7 @@
 import re
 from importlib import metadata
 
-from garmin_codemode_mcp.catalog import Access, list_garmin_methods
+from garmin_codemode_mcp.catalog import Access, garmin_methods_by_name
 from garmin_codemode_mcp.shapes import (
     MAX_SHAPE_DEPTH,
     SHAPES_FORMAT_VERSION,
@@ -56,9 +56,9 @@ def test_no_value_of_the_account_reaches_the_shape():
 
 def test_recorded_file_covers_every_read_method_exactly_once():
     recorded = load_recorded_shapes()
-    read_methods = {name for name, method in list_garmin_methods().items() if method.access is Access.READ}
-    assert set(recorded["shapes"]) | set(recorded["missing"]) == read_methods
-    assert not set(recorded["shapes"]) & set(recorded["missing"])
+    read_methods = {name for name, method in garmin_methods_by_name().items() if method.access is Access.READ}
+    assert set(recorded["shapes"]) | set(recorded["not_recorded"]) == read_methods
+    assert not set(recorded["shapes"]) & set(recorded["not_recorded"])
 
 
 def test_recorded_file_matches_installed_library():

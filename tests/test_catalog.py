@@ -1,4 +1,4 @@
-from garmin_codemode_mcp.catalog import Access, access_of, list_garmin_methods, sends_write_request
+from garmin_codemode_mcp.catalog import Access, access_of, garmin_methods_by_name, sends_write_request
 
 
 def test_get_method_is_read():
@@ -33,7 +33,7 @@ def test_read_method_sends_no_write_request():
 
 
 def test_every_public_method_is_listed_with_a_summary():
-    methods = list_garmin_methods()
+    methods = garmin_methods_by_name()
     assert len(methods) > 400
     assert all(method.summary for method in methods.values())
     assert not any(name.startswith("_") for name in methods)

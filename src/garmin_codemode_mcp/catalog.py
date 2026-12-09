@@ -16,7 +16,7 @@ class Access(StrEnum):
 
 
 READ_VERBS = frozenset({"get", "count", "search", "calculate", "lookup", "has"})
-BYTES_VERBS = frozenset({"download"})
+DOWNLOAD_VERBS = frozenset({"download"})
 RAW_OR_SESSION_METHODS = frozenset(
     {
         "connectapi",
@@ -63,7 +63,7 @@ def _is_write_request(call: ast.Call) -> bool:
     return not (isinstance(first_argument, ast.Constant) and first_argument.value == "GET")
 
 
-def _called_garmin_method(call: ast.Call, functions: dict[str, FunctionType]) -> str | None:
+def _name_of_self_method_called(call: ast.Call, functions: dict[str, FunctionType]) -> str | None:
     target = call.func
     if isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name) and target.value.id == "self":
         return target.attr if target.attr in functions else None
@@ -81,7 +81,7 @@ def sends_write_request(name: str) -> bool:
         for call in _calls_in(current):
             if _is_write_request(call):
                 return True
-            called = _called_garmin_method(call, functions)
+            called = _name_of_self_method_called(call, functions)
             if called is not None:
                 pending.append(called)
     return False
@@ -89,7 +89,7 @@ def sends_write_request(name: str) -> bool:
 
 def access_of(name: str) -> Access:
     verb = name.split("_", 1)[0]
-    if name in RAW_OR_SESSION_METHODS or verb in BYTES_VERBS:
+    if name in RAW_OR_SESSION_METHODS or verb in DOWNLOAD_VERBS:
         return Access.BLOCKED
     if verb in READ_VERBS and not sends_write_request(name):
         return Access.READ
@@ -103,7 +103,7 @@ def _signature_without_self(function: FunctionType) -> str:
 
 
 @cache
-def list_garmin_methods() -> dict[str, GarminMethod]:
+def garmin_methods_by_name() -> dict[str, GarminMethod]:
     methods = {}
     for name, function in _garmin_functions().items():
         if name.startswith("_"):
@@ -121,7 +121,7 @@ def list_garmin_methods() -> dict[str, GarminMethod]:
 
 def print_methods_by_access() -> None:
     for access in Access:
-        names = sorted(name for name, method in list_garmin_methods().items() if method.access is access)
+        names = sorted(name for name, method in garmin_methods_by_name().items() if method.access is access)
         print(f"{access} ({len(names)}): {', '.join(names)}\n")
 
 

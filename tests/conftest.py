@@ -15,7 +15,7 @@ from garmin_codemode_mcp.server import build_server
 class FakeGarmin:
     def __init__(self) -> None:
         self.calls: list[tuple[str, float]] = []
-        self.deleted: list[int] = []
+        self.deleted_activity_ids: list[int] = []
 
     def _record(self, name: str) -> None:
         self.calls.append((name, time.monotonic()))
@@ -57,7 +57,7 @@ class FakeGarmin:
 
     def delete_activity(self, activity_id: int) -> None:
         self._record("delete_activity")
-        self.deleted.append(activity_id)
+        self.deleted_activity_ids.append(activity_id)
 
 
 @pytest.fixture
@@ -66,7 +66,7 @@ def fake_garmin() -> FakeGarmin:
 
 
 @pytest.fixture
-def connect_server(fake_garmin):
+def make_client(fake_garmin):
     def connect(allow_writes: bool = False) -> Client:
         return Client(build_server(connect=lambda: fake_garmin, allow_writes=allow_writes))
 

@@ -15,14 +15,14 @@ from garminconnect import (
     GarminConnectTooManyRequestsError,
 )
 
-from garmin_codemode_mcp.catalog import Access, list_garmin_methods
+from garmin_codemode_mcp.catalog import Access, garmin_methods_by_name
 from garmin_codemode_mcp.login import connect_with_saved_tokens
 
 SHAPES_FORMAT_VERSION = 1
 MAX_SHAPE_DEPTH = 8
 ANY_KEY = "<key>"
 SECONDS_BETWEEN_RECORDED_CALLS = 0.6
-RECORDED_RUN_TYPES = ("running", "trail_running")
+RUN_ACTIVITY_TYPE_KEYS = ("running", "trail_running")
 FIRST_PAGE_START = 1
 
 
@@ -101,18 +101,18 @@ def load_recorded_shapes() -> dict[str, Any]:
     return json.loads(resources.files("garmin_codemode_mcp").joinpath("shapes.json").read_text())
 
 
-def _first_run_id(garmin: Garmin) -> int | None:
+def _latest_run_activity_id(garmin: Garmin) -> int | None:
     activities = cast("list[dict[str, Any]]", garmin.get_activities(0, 20))
-    runs = [a for a in activities if a["activityType"]["typeKey"] in RECORDED_RUN_TYPES]
+    runs = [a for a in activities if a["activityType"]["typeKey"] in RUN_ACTIVITY_TYPE_KEYS]
     candidates = runs or activities
     return candidates[0]["activityId"] if candidates else None
 
 
-def _first_value(items: Any, key: str) -> Any:
+def _key_of_first_item(items: Any, key: str) -> Any:
     return items[0].get(key) if items else None
 
 
-def sample_arguments(garmin: Garmin) -> dict[str, Any]:
+def sample_values_by_parameter_name(garmin: Garmin) -> dict[str, Any]:
     yesterday = date.today() - timedelta(days=1)
     week_start = yesterday - timedelta(days=6)
     user_profile_number = str(garmin.get_user_profile()["id"])
@@ -127,16 +127,16 @@ def sample_arguments(garmin: Garmin) -> dict[str, Any]:
         "month": yesterday.month,
         "limit": 5,
         "userProfileNumber": user_profile_number,
-        "activity_id": _first_run_id(garmin),
-        "device_id": _first_value(garmin.get_devices(), "deviceId"),
-        "workout_id": _first_value(garmin.get_workouts(), "workoutId"),
+        "activity_id": _latest_run_activity_id(garmin),
+        "device_id": _key_of_first_item(garmin.get_devices(), "deviceId"),
+        "workout_id": _key_of_first_item(garmin.get_workouts(), "workoutId"),
     }
-    gear_uuid = _first_value(garmin.get_gear(user_profile_number), "uuid")
+    gear_uuid = _key_of_first_item(garmin.get_gear(user_profile_number), "uuid")
     samples |= {"gearUUID": gear_uuid, "gear_uuid": gear_uuid}
     return {name: value for name, value in samples.items() if value is not None}
 
 
-def _sample_arguments_for(name: str, samples: dict[str, Any]) -> dict[str, Any]:
+def _arguments_for_method(name: str, samples: dict[str, Any]) -> dict[str, Any]:
     parameters = list(inspect.signature(getattr(Garmin, name)).parameters.values())[1:]
     required = [
         p
@@ -149,14 +149,14 @@ def _sample_arguments_for(name: str, samples: dict[str, Any]) -> dict[str, Any]:
     return arguments
 
 
-def _write(path: Path, shapes: dict[str, str], missing: dict[str, str]) -> None:
-    recorded = {
+def _write_shapes_file(path: Path, shapes: dict[str, str], missing: dict[str, str]) -> None:
+    shapes_file_content = {
         "format_version": SHAPES_FORMAT_VERSION,
         "garminconnect_version": metadata.version("garminconnect"),
         "shapes": dict(sorted(shapes.items())),
-        "missing": dict(sorted(missing.items())),
+        "not_recorded": dict(sorted(missing.items())),
     }
-    path.write_text(json.dumps(recorded, indent=1, ensure_ascii=False) + "\n")
+    path.write_text(json.dumps(shapes_file_content, indent=1, ensure_ascii=False) + "\n")
 
 
 def record_shapes(path: Path) -> None:
@@ -164,21 +164,21 @@ def record_shapes(path: Path) -> None:
     shapes: dict[str, str] = previous["shapes"]
     missing: dict[str, str] = {}
     garmin = connect_with_saved_tokens()
-    samples = sample_arguments(garmin)
-    read_methods = sorted(name for name, method in list_garmin_methods().items() if method.access is Access.READ)
+    samples = sample_values_by_parameter_name(garmin)
+    read_methods = sorted(name for name, method in garmin_methods_by_name().items() if method.access is Access.READ)
     shapes = {name: shape for name, shape in shapes.items() if name in read_methods}
     for name in read_methods:
         if name in shapes:
             continue
-        arguments = _sample_arguments_for(name, samples)
-        absent = [parameter for parameter, value in arguments.items() if value is None]
-        if absent:
-            missing[name] = f"no sample value for {', '.join(absent)}"
+        arguments = _arguments_for_method(name, samples)
+        parameters_without_sample = [parameter for parameter, value in arguments.items() if value is None]
+        if parameters_without_sample:
+            missing[name] = f"no sample value for {', '.join(parameters_without_sample)}"
             continue
         try:
             shapes[name] = render_shape(shape_of(getattr(garmin, name)(**arguments)))
         except GarminConnectTooManyRequestsError:
-            _write(
+            _write_shapes_file(
                 path,
                 shapes,
                 missing | {n: "not recorded yet" for n in read_methods if n not in shapes},
@@ -191,9 +191,9 @@ def record_shapes(path: Path) -> None:
         ) as error:
             missing[name] = f"call failed with {type(error).__name__}"
         print(name, "recorded" if name in shapes else missing[name], file=sys.stderr)
-        _write(path, shapes, missing)
+        _write_shapes_file(path, shapes, missing)
         time.sleep(SECONDS_BETWEEN_RECORDED_CALLS)
-    _write(path, shapes, missing)
+    _write_shapes_file(path, shapes, missing)
 
 
 def main() -> None:

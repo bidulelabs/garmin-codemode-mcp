@@ -1,5 +1,5 @@
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
@@ -37,7 +37,7 @@ DELETE_COURSE_NOTE = (
 
 
 @contextmanager
-def gpx_file_path(gpx: str) -> Iterator[str]:
+def gpx_file_path(gpx: str) -> Generator[str]:
     if not isinstance(gpx, str):
         raise ValueError(f"gpx must be GPX text or a file path, not {type(gpx).__name__}")
     if not gpx.lstrip("\ufeff \t\r\n").startswith("<"):

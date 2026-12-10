@@ -1,4 +1,5 @@
 import time
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -17,6 +18,10 @@ class FakeGarmin:
         self.calls: list[tuple[str, float]] = []
         self.deleted_activity_ids: list[int] = []
         self.uploaded_workouts: list[Any] = []
+        self.imported_gpx_files: list[tuple[str, str]] = []
+        self.created_courses: list[dict[str, Any]] = []
+        self.imported_course_changes: dict[str, Any] = {}
+        self.fields_missing_from_saved_course: list[str] = []
 
     def _record(self, name: str) -> None:
         self.calls.append((name, time.monotonic()))
@@ -64,6 +69,26 @@ class FakeGarmin:
         self._record("upload_running_workout")
         self.uploaded_workouts.append(workout)
         return {"workoutId": 42}
+
+    def import_course(self, file_path: str) -> dict[str, Any]:
+        self._record("import_course")
+        self.imported_gpx_files.append((file_path, Path(file_path).read_text(encoding="utf-8")))
+        return {
+            "courseId": None,
+            "courseName": "Name from the GPX",
+            "activityTypePk": None,
+            "geoPoints": [
+                {"latitude": 46.2, "longitude": 6.1, "elevation": None, "distance": 0.0},
+                {"latitude": 46.3, "longitude": 6.2, "elevation": None, "distance": 1234.5},
+            ],
+            "coursePoints": [],
+        } | self.imported_course_changes
+
+    def create_course(self, course: dict[str, Any]) -> dict[str, Any]:
+        self._record("create_course")
+        self.created_courses.append(course)
+        saved_course = course | {"courseId": 7, "elevationGainMeter": 58.4}
+        return {key: value for key, value in saved_course.items() if key not in self.fields_missing_from_saved_course}
 
 
 FAKE_LOGIN_URL = "http://127.0.0.1:1/login/fake-token"

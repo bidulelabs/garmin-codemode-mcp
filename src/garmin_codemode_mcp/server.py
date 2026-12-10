@@ -25,6 +25,13 @@ from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import Field
 
 from garmin_codemode_mcp.catalog import Access, GarminMethod, garmin_methods_by_name
+from garmin_codemode_mcp.course_uploads import (
+    activity_type_id_of,
+    course_with_required_fields,
+    gpx_file_path,
+    saved_course_summary,
+    with_course_descriptions,
+)
 from garmin_codemode_mcp.http_mode import (
     BEARER_AUTH_SETTINGS,
     StaticTokenVerifier,
@@ -246,7 +253,17 @@ def _sandbox_functions(
         async def upload_workout_from_dict(workout: dict[str, Any]) -> Any:
             return await gateway.call(script_run, name, (workout_from_dict(name, workout),), {})
 
-        return upload_workout_from_dict if name in WORKOUT_MODEL_BY_UPLOAD_METHOD else call_garmin
+        async def import_gpx_course(gpx: str, activity_type: str, course_name: str | None = None) -> Any:
+            activity_type_id = activity_type_id_of(activity_type)
+            with gpx_file_path(gpx) as path:
+                imported_course = await gateway.call(script_run, name, (path,), {})
+            course_to_create = course_with_required_fields(imported_course, activity_type_id, course_name)
+            saved_course = await gateway.call(script_run, "create_course", (course_to_create,), {})
+            return saved_course_summary(saved_course)
+
+        if name in WORKOUT_MODEL_BY_UPLOAD_METHOD:
+            return upload_workout_from_dict
+        return import_gpx_course if name == "import_course" else call_garmin
 
     return {name: bind(name) for name in names} | {"parse_activity_detail_metrics": parse_detail_metrics_within_limit}
 
@@ -287,7 +304,7 @@ def build_server(
     http_token: str | None = None,
 ) -> MCPServer:
     recorded_shapes = load_recorded_shapes()
-    methods = with_dict_upload_descriptions(exposed_methods(allow_writes, recorded_shapes))
+    methods = with_course_descriptions(with_dict_upload_descriptions(exposed_methods(allow_writes, recorded_shapes)))
     over_http = http_token is not None
     login_page_opener = None if over_http else open_login_page or LoginPage().open
     gateway = GarminGateway(connect, login_page_opener)

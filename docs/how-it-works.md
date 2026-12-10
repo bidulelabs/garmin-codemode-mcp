@@ -25,6 +25,11 @@ cannot build garminconnect's workout classes. The server checks the dict against
 class before sending it, and `describe` shows an example workout with the step, end condition and
 target ids.
 
+`import_course` takes GPX text, or the path of a `.gpx` file on your computer, and saves it as a course
+in one call: garminconnect's own method only has Garmin parse the file and returns a course Garmin has
+not saved yet, so the server fills in the fields Garmin requires (activity type, distance, start point)
+and creates it. Waypoints in the GPX become course points.
+
 The three tool definitions weigh about 4,700 characters, whatever the number of Garmin methods
 (309 readable today).
 
@@ -87,8 +92,11 @@ uvx --from garmin-codemode-mcp garmin-codemode-mcp-login
 After a Garmin rate limit, every later Garmin call of the script fails and `execute` returns
 the rate limit error, even if the script caught it. For the next 60 s, other `execute` runs
 get the same error without calling Garmin. When `execute` ends (timeout included), its
-Garmin calls still waiting are refused; a call already sent may still complete. The sandbox has no
-file system, network or environment variables.
+Garmin calls still waiting are refused; a call already sent may still complete. The script itself has
+no file system, network or environment variables. Seven write methods read a file whose path the script
+names, on the machine running the server, and each accepts only its own file type: `upload_activity` and
+`import_activity` (FIT, GPX, TCX), `import_course` (GPX), `upload_activity_image`, `upload_nutrition_image`
+and `recognize_food_image` (images), `upload_dog_photo` (photos).
 
 ## Result shapes
 

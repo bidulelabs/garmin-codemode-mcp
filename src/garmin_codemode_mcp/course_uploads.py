@@ -59,11 +59,13 @@ def activity_type_id_of(activity_type: str) -> int:
     return ACTIVITY_TYPE_ID_BY_KEY[activity_type]
 
 
-SAVED_COURSE_FIELDS = ("courseId", "courseName", "distanceMeter", "elevationGainMeter")
+SAVED_COURSE_OPTIONAL_FIELDS = ("courseName", "distanceMeter", "elevationGainMeter")
 
 
 def saved_course_summary(saved_course: dict[str, Any]) -> dict[str, Any]:
-    return {field: saved_course[field] for field in SAVED_COURSE_FIELDS}
+    return {"courseId": saved_course["courseId"]} | {
+        field: saved_course.get(field) for field in SAVED_COURSE_OPTIONAL_FIELDS
+    }
 
 
 def course_with_required_fields(

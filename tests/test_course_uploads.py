@@ -39,6 +39,19 @@ async def test_gpx_text_is_saved_as_a_course_with_the_fields_garmin_requires(mak
     assert [name for name, _ in fake_garmin.calls] == ["import_course", "create_course"]
 
 
+async def test_course_is_reported_saved_even_when_garmin_leaves_out_the_elevation(make_client, fake_garmin):
+    fake_garmin.fields_missing_from_saved_course = ["elevationGainMeter"]
+    async with make_client(allow_writes=True) as client:
+        result = await client.call_tool("execute", {"code": import_course_script(GPX_TEXT, "running")})
+    assert not result.is_error
+    assert result.structured_content["result"] == {
+        "courseId": 7,
+        "courseName": "Name from the GPX",
+        "distanceMeter": 1234.5,
+        "elevationGainMeter": None,
+    }
+
+
 @pytest.mark.parametrize("text_start", ["\n  ", "\ufeff"])
 async def test_gpx_text_with_leading_whitespace_or_byte_order_mark_is_not_taken_for_a_path(
     make_client, fake_garmin, text_start

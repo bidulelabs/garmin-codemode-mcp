@@ -1,5 +1,6 @@
 import inspect
 import json
+import re
 import sys
 import time
 from datetime import date, timedelta
@@ -23,7 +24,9 @@ MAX_SHAPE_DEPTH = 8
 ANY_KEY = "<key>"
 SECONDS_BETWEEN_RECORDED_CALLS = 0.6
 RUN_ACTIVITY_TYPE_KEYS = ("running", "trail_running")
-FIRST_PAGE_START = 1
+INTEGER_SAMPLE_BY_NAME = {"start": 1, "sport": 1}
+EXTRA_ARGUMENTS_BY_METHOD = {"get_hourly_intensity_minutes": {"days": 1}}
+SCHEDULED_WORKOUTS_DAYS_AHEAD = 60
 
 
 class OneOf(tuple):
@@ -116,6 +119,9 @@ def sample_values_by_parameter_name(garmin: Garmin) -> dict[str, Any]:
     yesterday = date.today() - timedelta(days=1)
     week_start = yesterday - timedelta(days=6)
     user_profile_number = str(garmin.get_user_profile()["id"])
+    scheduled_workouts = garmin.get_scheduled_workouts_by_period(
+        yesterday.isoformat(), (yesterday + timedelta(days=SCHEDULED_WORKOUTS_DAYS_AHEAD)).isoformat()
+    )
     samples = {
         "cdate": yesterday.isoformat(),
         "fordate": yesterday.isoformat(),
@@ -126,6 +132,18 @@ def sample_values_by_parameter_name(garmin: Garmin) -> dict[str, Any]:
         "year": yesterday.year,
         "month": yesterday.month,
         "limit": 5,
+        "query": "apple",
+        "text": "2 eggs and toast",
+        "keywords": "pegasus",
+        "barcode": "3017620422003",
+        "age": 30,
+        "gender": "MALE",
+        "feature_type": "UPLOAD",
+        "exercise_type": "BENCH_PRESS",
+        "sport": "running",
+        "scheduled_workout_id": _key_of_first_item(scheduled_workouts, "workoutScheduleId"),
+        "badge_id": _key_of_first_item(garmin.get_earned_badges(), "badgeId"),
+        "course_id": _key_of_first_item(garmin.get_courses(), "courseId"),
         "userProfileNumber": user_profile_number,
         "activity_id": _latest_run_activity_id(garmin),
         "device_id": _key_of_first_item(garmin.get_devices(), "deviceId"),
@@ -144,9 +162,15 @@ def _arguments_for_method(name: str, samples: dict[str, Any]) -> dict[str, Any]:
         if p.default is inspect.Parameter.empty and p.kind not in (p.VAR_POSITIONAL, p.VAR_KEYWORD)
     ]
     arguments = {
-        p.name: FIRST_PAGE_START if p.name == "start" and p.annotation is int else samples.get(p.name) for p in required
+        p.name: INTEGER_SAMPLE_BY_NAME.get(p.name, samples.get(p.name)) if p.annotation is int else samples.get(p.name)
+        for p in required
     }
-    return arguments
+    return arguments | EXTRA_ARGUMENTS_BY_METHOD.get(name, {})
+
+
+def _failure_reason(error: Exception) -> str:
+    http_status = re.search(r"API Error (\d{3})", str(error))
+    return f"call failed with {type(error).__name__}" + (f" (HTTP {http_status[1]})" if http_status else "")
 
 
 def _write_shapes_file(path: Path, shapes: dict[str, str], not_recorded: dict[str, str]) -> None:
@@ -184,7 +208,7 @@ def record_shapes(path: Path) -> None:
             except GarminConnectTooManyRequestsError:
                 sys.exit(f"Garmin rate limit reached at {name}: run again later to resume.")
             except (GarminConnectConnectionError, GarminConnectAuthenticationError, ValueError) as error:
-                not_recorded[name] = f"call failed with {type(error).__name__}"
+                not_recorded[name] = _failure_reason(error)
             print(name, "recorded" if name in shapes else not_recorded[name], file=sys.stderr)
             time.sleep(SECONDS_BETWEEN_RECORDED_CALLS)
     finally:

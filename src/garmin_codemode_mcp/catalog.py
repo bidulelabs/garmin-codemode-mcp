@@ -15,7 +15,8 @@ class Access(StrEnum):
     BLOCKED = "blocked"
 
 
-READ_VERBS = frozenset({"get", "count", "search", "calculate", "lookup", "has"})
+READ_VERBS = frozenset({"get", "count", "search", "calculate", "lookup", "has", "parse", "now", "today"})
+READ_METHODS_USING_POST = frozenset({"search_training_plans", "get_dog_stats", "calculate_nutrition_goals"})
 DOWNLOAD_VERBS = frozenset({"download"})
 RAW_OR_SESSION_METHODS = frozenset(
     {
@@ -110,7 +111,7 @@ def access_of(name: str) -> Access:
     verb = name.split("_", 1)[0]
     if name in RAW_OR_SESSION_METHODS or name in ALWAYS_FAILING_UPLOADS or verb in DOWNLOAD_VERBS:
         return Access.BLOCKED
-    if verb in READ_VERBS and not sends_write_request(name):
+    if name in READ_METHODS_USING_POST or (verb in READ_VERBS and not sends_write_request(name)):
         return Access.READ
     return Access.WRITE
 

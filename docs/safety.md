@@ -7,9 +7,11 @@ With `GARMIN_CODEMODE_ALLOW_WRITES=0`, only read methods are exposed and `execut
 read-only.
 
 A method counts as a read when its name starts with `get_`, `count_`, `search_`,
-`calculate_`, `lookup_` or `has_`, and when its source code, followed through the garminconnect
-methods and functions it calls, sends no POST, PUT, PATCH or DELETE request. Every other method counts as a write,
-including methods a new garminconnect version adds. Raw requests (`connectapi`,
+`calculate_`, `lookup_`, `has_` or `parse_`, or is `now` or `today`, and when its source code,
+followed through the garminconnect methods and functions it calls, sends no POST, PUT, PATCH or
+DELETE request. Three methods send a POST but only read, so they are listed by name:
+`search_training_plans`, `get_dog_stats` and `calculate_nutrition_goals`. Every other method counts
+as a write, including methods a new garminconnect version adds. Raw requests (`connectapi`,
 `query_garmin_graphql`), file downloads and session methods are never exposed. In read-only mode,
 a read method also needs an entry in `shapes.json`, so one that a new garminconnect version adds
 stays hidden until its shape is recorded and reviewed.

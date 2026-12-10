@@ -117,3 +117,23 @@ uv run python -m garmin_codemode_mcp.shapes
 
 The recording makes about 300 read calls, 0.6 s apart. If Garmin rate-limits it, run it again:
 it keeps the shapes already recorded for the same garminconnect version.
+
+## Write audit
+
+Write methods are checked by hand, on a real account, because no test can tell that Garmin
+still accepts the request. `write_audit/` runs one round trip per family through the real
+server: create an object named `TEST garmin-codemode ...`, read it back, change it, delete it and
+check it is gone, or set a value and put the exact previous one back. It never touches settings,
+devices, zones, consent, menstrual data, existing activities or courses, and it prints one line
+per write method: `works`, `fails` with Garmin's error, `not run` when an earlier step stopped the
+round trip, or `skipped` with the reason. After a garminconnect upgrade, run it on your own
+account, then add the methods that fail every time to `ALWAYS_FAILING_WRITES` in `catalog.py`:
+
+```bash
+uv run python -m write_audit.run_audit
+```
+
+Pass round trip names (`gear`, `activity`, ...) to run only those. A test fails when a write
+method is neither in a round trip nor in the skipped list, so a new method has to be added to
+one of them. If a cleanup fails, the audit stops, lists what to delete by hand, and searches the
+account for TEST gear, dogs, habits, activities and calendar notes.

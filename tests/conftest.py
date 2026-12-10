@@ -69,6 +69,10 @@ class FakeGarmin:
 FAKE_LOGIN_URL = "http://127.0.0.1:1/login/fake-token"
 
 
+async def run_script(client, code):
+    return await client.call_tool("execute", {"code": code})
+
+
 @pytest.fixture
 def fake_garmin() -> FakeGarmin:
     return FakeGarmin()

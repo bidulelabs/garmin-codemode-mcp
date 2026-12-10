@@ -34,8 +34,25 @@ The three tool definitions weigh about 4,700 characters, whatever the number of 
 |---|---|
 | `GARMINTOKENS` | Token directory, or the token JSON itself. Default: `~/.garminconnect`. |
 | `GARMIN_CODEMODE_ALLOW_WRITES=0` | Hide write methods (create, schedule or send workouts, edit or delete activities). They are exposed by default. |
+| `GARMIN_CODEMODE_HTTP_TOKEN` | Secret of at least 32 characters, required by `--http-port`. |
 
 The token directory is the same as garminconnect and garmin_mcp, so an existing login works as is.
+
+## Over HTTP
+
+`garmin-codemode-mcp --http-port 8765` serves the same three tools over streamable HTTP at
+`http://127.0.0.1:8765/mcp`, instead of stdio. It is meant to sit behind a tunnel, for claude.ai and the
+mobile app (steps in the [README](../README.md#use-it-from-claudeai-or-your-phone)).
+
+- It listens on `127.0.0.1` only, and the address cannot be changed.
+- It does not start without `GARMIN_CODEMODE_HTTP_TOKEN` (at least 32 characters) or without a saved Garmin
+  login: there is no login page over HTTP, and a login that expires makes `execute` tell the user to run
+  `garmin-codemode-mcp-login` on the computer that runs the server.
+- Every request needs `Authorization: Bearer <token>`. Anything else gets the same 401, with no detail.
+  A request with the right token but another `Host` or an `Origin` header is refused too (421, 403):
+  point the tunnel at `127.0.0.1:<port>` and set its Host header to the same value.
+- Each request stands alone (no session to lose when the computer sleeps), and answers are plain JSON.
+- A tunnel may cut a request after about 100 s while the script keeps running: check Garmin before retrying.
 
 ## Logging in
 

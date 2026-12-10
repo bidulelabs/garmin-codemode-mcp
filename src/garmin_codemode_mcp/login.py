@@ -9,7 +9,9 @@ from garminconnect import (
     GarminConnectConnectionError,
     GarminConnectTooManyRequestsError,
 )
+from garminconnect.client import token_file_path
 
+LOGIN_COMMAND = "garmin-codemode-mcp-login"
 DEFAULT_TOKEN_DIRECTORY = "~/.garminconnect"
 INLINE_TOKENS_MESSAGE = "GARMINTOKENS holds tokens, not a directory: unset it to log in."
 
@@ -20,6 +22,11 @@ def token_store() -> str:
 
 def token_store_holds_inline_tokens() -> bool:
     return token_store().lstrip().startswith(("{", "["))
+
+
+def require_saved_login() -> None:
+    if not (token_store_holds_inline_tokens() or token_file_path(token_store()).exists()):
+        sys.exit(f"No saved Garmin login in {token_store()}: run `{LOGIN_COMMAND}` first.")
 
 
 def connect_with_saved_tokens() -> Garmin:

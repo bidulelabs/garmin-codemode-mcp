@@ -5,7 +5,7 @@ from importlib import metadata
 from itertools import pairwise
 
 import pytest
-from conftest import FAKE_LOGIN_URL
+from conftest import FAKE_LOGIN_URL, run_script
 from mcp import Client
 
 from garmin_codemode_mcp import server as server_module
@@ -20,10 +20,6 @@ from garmin_codemode_mcp.server import (
 )
 
 MAX_TOOLS_LIST_CHARS = 6_000
-
-
-async def run_script(client, code):
-    return await client.call_tool("execute", {"code": code})
 
 
 async def test_tool_list_is_exactly_search_describe_execute(make_client):

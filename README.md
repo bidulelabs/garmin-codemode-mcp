@@ -11,6 +11,7 @@
   <a href="#get-started-in-3-steps"><b>Get started</b></a> ·
   <a href="#what-you-can-ask">What you can ask</a> ·
   <a href="#your-data-stays-yours">Privacy</a> ·
+  <a href="#use-it-from-claudeai-or-your-phone">Phone</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#documentation">Documentation</a>
 </p>
@@ -164,6 +165,56 @@ Connect, not the watch.
 **How do I switch to another Garmin account?** Delete the `~/.garminconnect` folder, then ask a Garmin question: the login page opens again.
 
 </details>
+
+## Use it from claude.ai or your phone
+
+claude.ai and the Claude mobile app only reach servers on the internet. The server can run on your own
+computer and be reached through a free Cloudflare tunnel, with a secret token as the only way in.
+Your computer has to stay on, awake and online while you use it.
+
+> **Anyone who has the tunnel address and the token can act on your Garmin account:** read your data,
+> and change it unless writes are off ([Safety](https://github.com/bidulelabs/garmin-codemode-mcp/blob/main/docs/safety.md)).
+> Keep both private, never paste them in a chat, and stop the tunnel when you do not need it. The
+> tunnel ends HTTPS at Cloudflare, so Cloudflare sees the traffic too.
+
+**1. Log in once**, in a terminal. The server does not start over HTTP without a saved login, and the
+login page is never served through the tunnel:
+
+```bash
+uvx --from garmin-codemode-mcp garmin-codemode-mcp-login
+```
+
+**2. Make a token and start the server.** It listens on `127.0.0.1` only. The second line copies the
+token for step 4 (it needs macOS: elsewhere, print the token with `echo "$GARMIN_CODEMODE_HTTP_TOKEN"`).
+The server below is read-only: remove `GARMIN_CODEMODE_ALLOW_WRITES=0` if you also want workouts and edits
+from there.
+
+```bash
+export GARMIN_CODEMODE_HTTP_TOKEN=$(openssl rand -hex 32)
+printf %s "$GARMIN_CODEMODE_HTTP_TOKEN" | pbcopy
+GARMIN_CODEMODE_ALLOW_WRITES=0 uvx garmin-codemode-mcp --http-port 8765
+```
+
+**3. In a second terminal, start the tunnel.** `--http-host-header` makes the server accept the
+tunnel's requests. On macOS, `brew install cloudflared` installs it; other systems have a download on
+Cloudflare's site.
+
+```bash
+cloudflared tunnel --url http://127.0.0.1:8765 --http-host-header 127.0.0.1:8765
+```
+
+It prints an address like `https://quiet-lake-1234.trycloudflare.com`.
+
+**4. Add the connector in claude.ai:** Customize > Connectors > Add > Add custom connector.
+URL: the address followed by `/mcp`, with no slash after it. Sign-in method: API key, with the token.
+Send as: `Authorization: Bearer`. Then clear the clipboard with `pbcopy </dev/null`.
+
+Claude reaches the server from Anthropic's cloud, so the connector also works in the mobile app
+signed in to the same account. The tunnel address changes every time the tunnel starts: edit the
+connector's URL then. To change the token, restart the server with a new one and edit the connector.
+A script that runs longer than about 100 seconds is cut by the tunnel, but it may still finish on your
+computer: check Garmin before asking again. If claude.ai cannot connect, read the server's terminal:
+`Invalid Host header` means the tunnel command lacks `--http-host-header`.
 
 ## How it works
 

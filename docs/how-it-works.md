@@ -25,6 +25,11 @@ cannot build garminconnect's workout classes. The server checks the dict against
 class before sending it, and `describe` shows an example workout with the step, end condition and
 target ids.
 
+`import_course` takes GPX text, or the path of a `.gpx` file on your computer, and saves it as a course
+in one call: garminconnect's own method only has Garmin parse the file and returns a course Garmin has
+not saved yet, so the server fills in the fields Garmin requires (activity type, distance, start point)
+and creates it. Waypoints in the GPX become course points.
+
 The three tool definitions weigh about 4,700 characters, whatever the number of Garmin methods
 (309 readable today).
 

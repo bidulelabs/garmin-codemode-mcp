@@ -1,5 +1,11 @@
 from garmin_codemode_mcp import catalog
-from garmin_codemode_mcp.catalog import Access, access_of, garmin_methods_by_name, sends_write_request
+from garmin_codemode_mcp.catalog import (
+    READ_METHODS_USING_POST,
+    Access,
+    access_of,
+    garmin_methods_by_name,
+    sends_write_request,
+)
 
 
 def test_get_method_is_read():
@@ -21,12 +27,22 @@ def test_raw_request_and_session_methods_are_blocked():
 
 
 def test_unknown_verb_is_write():
-    assert access_of("today") is Access.WRITE
+    assert access_of("recognize_food_image") is Access.WRITE
 
 
-def test_read_verb_that_posts_is_write():
-    assert sends_write_request("search_training_plans")
-    assert access_of("search_training_plans") is Access.WRITE
+def test_now_today_and_parse_methods_are_reads():
+    assert {access_of(name) for name in ("now", "today", "parse_food_description")} == {Access.READ}
+
+
+def test_read_methods_that_use_post_are_reads():
+    assert all(sends_write_request(name) for name in READ_METHODS_USING_POST)
+    assert {access_of(name) for name in READ_METHODS_USING_POST} == {Access.READ}
+
+
+def test_unlisted_read_verb_that_posts_is_write(monkeypatch):
+    monkeypatch.setattr(catalog, "GARMINCONNECT_MODULE_PREFIX", __name__)
+    monkeypatch.setattr(catalog, "_garmin_functions", lambda: {"get_report": get_report})
+    assert access_of("get_report") is Access.WRITE
 
 
 def test_read_method_sends_no_write_request():

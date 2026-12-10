@@ -26,7 +26,7 @@ class before sending it, and `describe` shows an example workout with the step, 
 target ids.
 
 The three tool definitions weigh about 4,700 characters, whatever the number of Garmin methods
-(303 readable today).
+(309 readable today).
 
 ## Configuration
 

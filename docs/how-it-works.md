@@ -92,8 +92,11 @@ uvx --from garmin-codemode-mcp garmin-codemode-mcp-login
 After a Garmin rate limit, every later Garmin call of the script fails and `execute` returns
 the rate limit error, even if the script caught it. For the next 60 s, other `execute` runs
 get the same error without calling Garmin. When `execute` ends (timeout included), its
-Garmin calls still waiting are refused; a call already sent may still complete. The sandbox has no
-file system, network or environment variables.
+Garmin calls still waiting are refused; a call already sent may still complete. The script itself has
+no file system, network or environment variables. Seven write methods read a file whose path the script
+names, on the machine running the server, and each accepts only its own file type: `upload_activity` and
+`import_activity` (FIT, GPX, TCX), `import_course` (GPX), `upload_activity_image`, `upload_nutrition_image`
+and `recognize_food_image` (images), `upload_dog_photo` (photos).
 
 ## Result shapes
 

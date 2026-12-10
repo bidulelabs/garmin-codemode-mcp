@@ -10,7 +10,7 @@ The plugin starts one local server with `uvx`, which downloads a fixed release o
 
 ## What it sends and where it stores data
 
-The server only talks to Garmin Connect, with your own account, through the open source garminconnect library. It sends nothing to Bidule Labs or to any other service. The scripts Claude writes run in a sandbox that has no file system, no network and no environment variables. Your Garmin login tokens are saved on your computer in `~/.garminconnect`, and the server never asks for your password.
+The server only talks to Garmin Connect, with your own account, through the open source garminconnect library. It sends nothing to Bidule Labs or to any other service. The scripts Claude writes run in a sandbox that has no file system, no network and no environment variables. Seven write methods (activity files, images, photos, GPX courses) read a file whose path the script names, only of their own file type. Your Garmin login tokens are saved on your computer in `~/.garminconnect`, and the server never asks for your password.
 
 ## Install
 

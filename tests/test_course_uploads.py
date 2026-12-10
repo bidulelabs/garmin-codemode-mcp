@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from garmin_codemode_mcp.course_uploads import ACTIVITY_TYPE_ID_BY_KEY, DELETE_COURSE_NOTE
+from garmin_codemode_mcp.course_uploads import DELETE_COURSE_NOTE
 
 GPX_TEXT = '<?xml version="1.0"?><gpx version="1.1"><trk><trkseg><trkpt lat="46.2" lon="6.1"/></trkseg></trk></gpx>'
 
@@ -82,19 +82,30 @@ async def test_gpx_path_is_given_to_garmin_as_it_is(make_client, fake_garmin, tm
     assert len(fake_garmin.created_courses) == 1
 
 
-async def test_activity_type_and_name_are_given_to_the_saved_course(make_client, fake_garmin):
+@pytest.mark.parametrize(
+    ("activity_type", "activity_type_id"),
+    [("running", 1), ("trail_running", 6), ("hiking", 3), ("road_biking", 10), ("mountain_biking", 5)],
+)
+async def test_activity_type_is_given_to_the_saved_course_as_the_id_garmin_uses(
+    make_client, fake_garmin, activity_type, activity_type_id
+):
+    async with make_client(allow_writes=True) as client:
+        await client.call_tool("execute", {"code": import_course_script(GPX_TEXT, activity_type)})
+    assert fake_garmin.created_courses[0]["activityTypePk"] == activity_type_id
+
+
+async def test_course_name_replaces_the_name_in_the_gpx(make_client, fake_garmin):
     code = f"return await import_course({GPX_TEXT!r}, 'trail_running', course_name='UTMB 2026')"
     async with make_client(allow_writes=True) as client:
         await client.call_tool("execute", {"code": code})
-    [created] = fake_garmin.created_courses
-    assert created["activityTypePk"] == ACTIVITY_TYPE_ID_BY_KEY["trail_running"] == 6
-    assert created["courseName"] == "UTMB 2026"
+    assert fake_garmin.created_courses[0]["courseName"] == "UTMB 2026"
 
 
 @pytest.mark.parametrize(
     ("arguments", "expected_error_text"),
     [
         ((GPX_TEXT, "swimming"), "activity_type must be one of"),
+        ((GPX_TEXT, "walking"), "activity_type must be one of"),
         ((GPX_TEXT,), "activity_type"),
         ((None, "running"), "gpx must be GPX text or a file path"),
         (({"gpx": GPX_TEXT}, "running"), "gpx must be GPX text or a file path"),

@@ -10,13 +10,9 @@ from garmin_codemode_mcp.catalog import GarminMethod
 ACTIVITY_TYPE_ID_BY_KEY = {
     "running": 1,
     "trail_running": 6,
-    "track_running": 8,
     "hiking": 3,
-    "walking": 9,
-    "cycling": 2,
     "road_biking": 10,
     "mountain_biking": 5,
-    "gravel_cycling": 143,
 }
 PRIVATE_COURSE_RULE_ID = 2
 USER_COURSE_SOURCE_TYPE_ID = 3

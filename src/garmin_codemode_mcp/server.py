@@ -8,6 +8,7 @@ import time
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from http import HTTPStatus
 from importlib import metadata
 from typing import Annotated, Any, NotRequired, TypedDict
 
@@ -203,7 +204,8 @@ class GarminGateway:
             try:
                 if self._garmin is None:
                     self._garmin = await asyncio.to_thread(self._connect)
-                return await asyncio.to_thread(getattr(self._garmin, method_name), *args, **kwargs)
+                result = await asyncio.to_thread(getattr(self._garmin, method_name), *args, **kwargs)
+                return None if getattr(result, "status_code", None) == HTTPStatus.NO_CONTENT else result
             except GarminConnectTooManyRequestsError:
                 self._rate_limited_until = time.monotonic() + RATE_LIMIT_COOLDOWN_SECONDS
                 script_run.stop_message = RATE_LIMIT_MESSAGE

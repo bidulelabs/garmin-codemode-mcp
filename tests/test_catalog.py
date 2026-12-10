@@ -26,6 +26,10 @@ def test_raw_request_and_session_methods_are_blocked():
     }
 
 
+def test_writes_that_always_fail_are_blocked():
+    assert {access_of(name) for name in catalog.ALWAYS_FAILING_WRITES} == {Access.BLOCKED}
+
+
 def test_unknown_verb_is_write():
     assert access_of("recognize_food_image") is Access.WRITE
 

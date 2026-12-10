@@ -3,9 +3,11 @@ import json
 import logging
 from importlib import metadata
 from itertools import pairwise
+from typing import Any, cast
 
 import pytest
 from conftest import FAKE_LOGIN_URL, run_script
+from garminconnect.client.transport import _EmptyJSONResp
 from mcp import Client
 
 from garmin_codemode_mcp import server as server_module
@@ -229,6 +231,28 @@ async def test_write_method_runs_when_allowed(make_client, fake_garmin):
         result = await run_script(client, "await delete_activity(7)")
     assert not result.is_error
     assert fake_garmin.deleted_activity_ids == [7]
+
+
+class GarminReturningNoContentResponses:
+    def delete_activity(self, activity_id):
+        return _EmptyJSONResp()
+
+    def delete_weigh_in(self, weight_pk, cdate):
+        return _EmptyJSONResp()
+
+    def set_gear_default(self, activityType, gearUUID):
+        return _EmptyJSONResp()
+
+
+@pytest.mark.parametrize(
+    "call",
+    ["delete_activity(7)", 'delete_weigh_in(9, "2026-12-09")', 'set_gear_default("RUNNING", "gear-1")'],
+)
+async def test_no_content_response_reaches_the_script_as_none(call):
+    server = build_server(connect=lambda: cast(Any, GarminReturningNoContentResponses()), allow_writes=True)
+    async with Client(server) as client:
+        result = await run_script(client, f"return await {call}")
+    assert result.structured_content == {"result": None}
 
 
 async def test_blocked_method_is_unknown_even_when_writes_allowed(make_client):
